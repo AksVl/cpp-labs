@@ -1,0 +1,52 @@
+#include "file_reader.h"
+
+FileReader::FileReader(string filename) {
+  this->filename = filename;
+  this->file = new ifstream(filename);
+}
+
+bool FileReader::readNextLine() {
+  lineBuffer.clear();
+  if (file->eof()) {
+    return false;
+  }
+  string line;
+  std::getline(*file, line);
+  list<string> words;
+  string word;
+  for (char ch : line) {
+    if (std::isalnum(ch)) {
+      word += std::tolower(ch);
+    } else if (!word.empty()) {
+      words.push_back(word);
+      word.clear();
+    }
+  }
+  if (!word.empty()) {
+    words.push_back(word);
+  }
+  FileReader::lineBuffer = words;
+  return true;
+}
+
+bool FileReader::readNextWord(string &word) {
+  if (lineBuffer.empty()) {
+    if (FileReader::readNextLine() == false) {
+      return false;
+    }
+  }
+  word = lineBuffer.front();
+  lineBuffer.pop_front();
+  return true;
+}
+
+void FileReader::close() {
+  if (file) {
+    file->close();
+    delete file;
+    file = nullptr;
+  }
+  if (lineBuffer.size() > 0) {
+    lineBuffer.clear();
+  }
+}
