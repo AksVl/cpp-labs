@@ -40,7 +40,7 @@ bool FileReader::readNextWord(string &word) {
   return true;
 }
 
-void FileReader::close() {
+FileReader::~FileReader() {
   if (file) {
     file->close();
     delete file;

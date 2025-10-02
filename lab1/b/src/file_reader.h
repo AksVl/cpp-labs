@@ -1,5 +1,4 @@
-#ifndef OOP_CPP_FILEREADER_H
-#define OOP_CPP_FILEREADER_H
+#pragma once
 
 #include "list"
 #include "string"
@@ -19,10 +18,7 @@ private:
 
 public:
   FileReader(string filename);
-
+  ~FileReader();
   bool readNextWord(string &word);
-
   void close();
 };
-
-#endif // OOP_CPP_FILEREADER_H
