@@ -6,6 +6,9 @@ FileReader::FileReader(string filename) {
 }
 
 bool FileReader::readNextLine() {
+  if(!file->is_open()) {
+    return false;
+  }
   lineBuffer.clear();
   if (file->eof()) {
     return false;
@@ -30,6 +33,9 @@ bool FileReader::readNextLine() {
 }
 
 bool FileReader::readNextWord(string &word) {
+  if (lineBuffer.empty() && FileReader::readNextLine() == false) {
+    return false;
+  }
   if (lineBuffer.empty()) {
     if (FileReader::readNextLine() == false) {
       return false;
