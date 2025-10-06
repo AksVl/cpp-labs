@@ -1,22 +1,23 @@
 #include "file_reader.h"
+#include <cctype>
 
-FileReader::FileReader(string filename) {
+FileReader::FileReader(std::string filename) {
   this->filename = filename;
-  this->file = new ifstream(filename);
+  this->file = new std::ifstream(filename);
 }
 
 bool FileReader::readNextLine() {
-  if(!file->is_open()) {
+  if (!file->is_open()) {
     return false;
   }
   lineBuffer.clear();
   if (file->eof()) {
     return false;
   }
-  string line;
+  std::string line;
   std::getline(*file, line);
-  list<string> words;
-  string word;
+  std::list<std::string> words;
+  std::string word;
   for (char ch : line) {
     if (std::isalnum(ch)) {
       word += std::tolower(ch);
@@ -32,7 +33,7 @@ bool FileReader::readNextLine() {
   return true;
 }
 
-bool FileReader::readNextWord(string &word) {
+bool FileReader::readNextWord(std::string &word) {
   if (lineBuffer.empty() && FileReader::readNextLine() == false) {
     return false;
   }

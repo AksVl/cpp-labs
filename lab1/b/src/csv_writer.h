@@ -1,26 +1,21 @@
 #pragma once
 
-#include "string"
-#include "fstream"
-#include "vector"
-
-using std::string;
-using std::ofstream;
-using std::vector;
+#include <string>
+#include <fstream>
 
 class CSVWritter {
 private:
-    string filename;
-    ofstream file;
+    std::string filename;
+    std::ofstream file;
     int doublePrecision = 3;
     bool isWordFirst = true;
 public:
-    CSVWritter(string filename);
+    CSVWritter(std::string filename);
     ~CSVWritter();
-    // void writeRow(const vector<string>& outputStrings);
-    void writeWord(string word);
-    void writeInt(int number);
+    void writeWord(std::string word);
+    void writeWord(size_t number);
+    void writeWord(int number);
+    void writeWord(double number);
     void setDoublePrecision(int precision);
-    void writeDouble(double number);
     void endLine();
 };

@@ -2,19 +2,17 @@
 
 #include <map>
 #include <string>
+#include <tuple>
 #include <vector>
-
-using std::map;
-using std::string;
-using std::vector;
 
 class Stats {
 private:
-  map<string, size_t> wordsCounts;
+  std::map<std::string, size_t> wordsCounts;
   int totalCount;
+
 public:
   Stats();
   ~Stats();
-  void addWord(string word);
-  vector<std::tuple<string, size_t, double>> getStats();
+  void addWord(std::string word);
+  std::vector<std::tuple<std::string, size_t, double>> getStats();
 };

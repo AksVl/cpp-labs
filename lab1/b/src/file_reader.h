@@ -1,24 +1,20 @@
 #pragma once
 
-#include "list"
-#include "string"
 #include <fstream>
-
-using std::ifstream;
-using std::list;
-using std::string;
+#include <list>
+#include <string>
 
 class FileReader {
 private:
-  string filename;
-  ifstream *file;
-  list<string> lineBuffer;
+  std::string filename;
+  std::ifstream *file;
+  std::list<std::string> lineBuffer;
 
   bool readNextLine();
 
 public:
-  FileReader(string filename);
+  FileReader(std::string filename);
   ~FileReader();
-  bool readNextWord(string &word);
+  bool readNextWord(std::string &word);
   void close();
 };

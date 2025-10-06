@@ -20,9 +20,9 @@ TEST_F(CSVWriterTest, WriteBasicData) {
   writer.endLine();
 
   writer.writeWord("Data1");
-  writer.writeInt(42);
+  writer.writeWord(42);
   writer.setDoublePrecision(2);
-  writer.writeDouble(3.14159);
+  writer.writeWord(3.14159);
   writer.endLine();
 
   writer.~CSVWritter(); // Force flush and close
@@ -40,11 +40,11 @@ TEST_F(CSVWriterTest, DoublePrecision) {
   CSVWritter writer("test_output.csv");
 
   writer.setDoublePrecision(5);
-  writer.writeDouble(1.23456789);
+  writer.writeWord(1.23456789);
   writer.endLine();
 
   writer.setDoublePrecision(1);
-  writer.writeDouble(9.87654321);
+  writer.writeWord(9.87654321);
   writer.endLine();
 
   writer.~CSVWritter();

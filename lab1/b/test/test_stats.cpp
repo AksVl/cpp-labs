@@ -9,14 +9,10 @@ TEST(StatsTest, AddWordIncrementsCount) {
 
   auto result = stats.getStats();
 
-  // Should have 2 unique words
   ASSERT_EQ(result.size(), 2);
-
-  // Check counts
   EXPECT_EQ(std::get<1>(result[0]), 2); // "hello" should be first with count 2
   EXPECT_EQ(std::get<1>(result[1]), 1); // "world" should be second with count 1
 
-  // Check percentages
   EXPECT_NEAR(std::get<2>(result[0]), 66.666, 0.1); // 2/3 ≈ 66.666%
   EXPECT_NEAR(std::get<2>(result[1]), 33.333, 0.1); // 1/3 ≈ 33.333%
 }
