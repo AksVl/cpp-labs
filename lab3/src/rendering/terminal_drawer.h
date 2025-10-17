@@ -1,20 +1,28 @@
 #pragma once
 
-#include <vector>
 #include <string>
-#include <unistd.h> // for usleep
 #include <sys/ioctl.h>
+#include <unistd.h> // for usleep
 #include <unistd.h>
 #include <utility>
+#include <vector>
 
 class TerminalDrawer {
-    private:
-    int width;
-    int height;
-    int delay;
+private:
+  int width;
+  int height;
+  int delay;
+  std::string gradient;
+  int gradientSize;
+
 public:
-    TerminalDrawer(int width, int height,int delay);
-    int getWidth();
-    int getHeight();
-    void draw(std::vector<std::string> frame, float elapsed);
+  TerminalDrawer(int width, int height, int delay);
+  ~TerminalDrawer();
+  int getWidth();
+  int getHeight();
+  void SetGradient(std::string gradient);
+  void draw(std::vector<std::vector<double>>, float elapsed);
+  void output(std::vector<std::string> frame, float elapsed);
+
+  static void getTerminalSize(int &width, int &height);
 };

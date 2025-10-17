@@ -1,39 +1,63 @@
 #include "terminal_drawer.h"
-#include <unistd.h>
-#include <iostream>
 #include <chrono>
-#include <vector>
+#include <iostream>
 #include <string>
+#include <unistd.h>
+#include <vector>
 
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
-    this->width = width;
-    this->height = height;
-    this->delay = delay;
+  system("stty raw");
+  this->width = width;
+  this->height = height;
+  this->delay = delay;
 }
 
-int TerminalDrawer::getWidth() {
-    return width;
+TerminalDrawer::~TerminalDrawer() { system("stty cooked"); }
+
+int TerminalDrawer::getWidth() { return width; }
+
+int TerminalDrawer::getHeight() { return height; }
+
+void TerminalDrawer::SetGradient(std::string gradient) {
+  this->gradient = gradient;
+  this->gradientSize = gradient.size();
 }
 
-int TerminalDrawer::getHeight() {
-    return height;
-}
-
-void TerminalDrawer::draw(std::vector<std::string> frame, float elapsed) {
-    std::cout << "\033[2J\033[H";
-    for (int i = 0; i < height; i++) {
-        if (i < frame.size()) {
-            std::string line = frame[i];
-            if (line.length() > width) {
-                std::cout << line.substr(0, width) ;
-            } else {
-                std::cout << line << std::string(width - line.length(), ' ') ;
-            }
-        } else {
-            std::cout << std::string(width, ' ') ;
-        }
+void TerminalDrawer::draw(std::vector<std::vector<double>> shade_matrix,
+                          float elapsed) {
+  std::vector<std::string> frame;
+  for (int i = 0; i < height; i++) {
+    std::string line = "";
+    for (int j = 0; j < width; j++) {
+      int index = (int)(shade_matrix[i][j] * gradientSize);
+      line += gradient[index];
     }
+    frame.push_back(line);
+  }
+  this->output(frame, elapsed);
+  usleep(this->delay - elapsed);
+}
 
-    std::cout.flush();
-    usleep(this->delay - elapsed);
+void TerminalDrawer::output(std::vector<std::string> frame, float elapsed) {
+  std::cout << "\033[2J\033[H";
+  for (int i = 0; i < height; i++) {
+    if (i < frame.size()) {
+      std::string line = frame[i];
+      if (line.length() > width) {
+        std::cout << line.substr(0, width);
+      } else {
+        std::cout << line << std::string(width - line.length(), ' ');
+      }
+    } else {
+      std::cout << std::string(width, ' ');
+    }
+  }
+  std::cout.flush();
+}
+
+void TerminalDrawer::getTerminalSize(int &width, int &height) {
+  struct winsize w;
+  ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+  width = w.ws_col;
+  height = w.ws_row;
 }
