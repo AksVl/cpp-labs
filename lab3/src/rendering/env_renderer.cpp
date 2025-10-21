@@ -1,23 +1,47 @@
 #include "env_renderer.h"
-
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 using namespace std;
 
-EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth) {
+// wall_color
+short wallRed = 0;
+short wallGreen = 0;
+short wallBlue = 200;
+// boundary_color
+short boundaryRed = 200;
+short boundaryGreen = 200;
+short boundaryBlue = 200;
+
+EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
+                         float viewDepth) {
   this->screenWidth = screenWidth;
   this->screenHeight = screenHeight;
   this->FOV = fov;
   this->viewDepth = viewDepth;
 }
 
-vector<vector<double>> EnvRenderer::render(const std::string &map, const int mapWidth,
+Frame EnvRenderer::renderEnv(const std::string &map, const int mapWidth,
                              const int mapHeight, const float playerX,
                              const float playerY, const float playerAngle) {
-  vector<vector<double>> shade_matrix(this->screenHeight,
-                                      vector<double>(this->screenWidth, 0.0));
+  vector<vector<double>> valueMatrix(this->screenHeight,
+                                     vector<double>(this->screenWidth, 0.0));
+  vector<vector<short>> redMatrix(this->screenHeight,
+                                  vector<short>(this->screenWidth, 0));
+  vector<vector<short>> greenMatrix(this->screenHeight,
+                                    vector<short>(this->screenWidth, 0));
+  vector<vector<short>> blueMatrix(this->screenHeight,
+                                   vector<short>(this->screenWidth, 0));
+
+  Frame frame = {.valueMatrix = valueMatrix,
+                 .redMatrix = redMatrix,
+                 .greenMatrix = greenMatrix,
+                 .blueMatrix = blueMatrix};
+
   for (int x = 0; x < this->screenWidth; x++) {
-    float rayAngle =
-        (playerAngle - FOV / 2.0f) + ((float)x / (float)this->screenWidth) * FOV;
+    float rayAngle = (playerAngle - FOV / 2.0f) +
+                     ((float)x / (float)this->screenWidth) * FOV;
 
     float stepSize = 0.1f;
     float distanceToWall = 0.0f;
@@ -32,8 +56,7 @@ vector<vector<double>> EnvRenderer::render(const std::string &map, const int map
       int testX = (int)(playerX + eyeX * distanceToWall);
       int testY = (int)(playerY + eyeY * distanceToWall);
 
-      if (testX < 0 || testX >= mapWidth || testY < 0 ||
-          testY >= mapHeight) {
+      if (testX < 0 || testX >= mapWidth || testY < 0 || testY >= mapHeight) {
         hitWall = true;
         distanceToWall = this->viewDepth;
       } else {
@@ -67,25 +90,37 @@ vector<vector<double>> EnvRenderer::render(const std::string &map, const int map
       }
     }
 
-    int ceiling =
-        (float)(this->screenHeight / 2.0) - this->screenHeight / ((float)distanceToWall);
+    int ceiling = (float)(this->screenHeight / 2.0) -
+                  this->screenHeight / ((float)distanceToWall);
     int floor = this->screenHeight - ceiling;
-    double shade;
+    double value = 0.0;
+
     if (hitWall && distanceToWall < this->viewDepth) {
-      shade = 1.0f - (distanceToWall / this->viewDepth);
+      value = 1.0f - (distanceToWall / this->viewDepth);
     }
     if (boundary) {
-      shade = 0.0;
+      value -= 0.3;
     }
+
     for (int y = 0; y < this->screenHeight; y++) {
       if (y <= ceiling) {
-        shade_matrix[y][x] = 0.0;
+        frame.valueMatrix[y][x] = 0.0;
       } else if (y > ceiling && y <= floor) {
-        shade_matrix[y][x] = shade;
+        if (boundary) {
+          frame.valueMatrix[y][x] = value;
+          frame.redMatrix[y][x] = boundaryRed;
+          frame.greenMatrix[y][x] = boundaryGreen;
+          frame.blueMatrix[y][x] = boundaryBlue;
+        } else {
+          frame.valueMatrix[y][x] = value;
+          frame.redMatrix[y][x] = wallRed;
+          frame.greenMatrix[y][x] = wallGreen;
+          frame.blueMatrix[y][x] = wallBlue;
+        }
       } else {
-        shade_matrix[y][x] = 0.0;
+        frame.valueMatrix[y][x] = 0.0;
       }
     }
   }
-  return shade_matrix;
+  return frame;
 }

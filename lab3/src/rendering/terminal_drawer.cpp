@@ -38,6 +38,52 @@ void TerminalDrawer::draw(std::vector<std::vector<double>> shade_matrix,
   usleep(this->delay - elapsed);
 }
 
+void TerminalDrawer::draw(Frame frame, float elapsed) {
+  std::vector<std::string> terminalFrame;
+  for (int i = 0; i < height; i++) {
+    std::string line = "";
+    for (int j = 0; j < width; j++) {
+      int index = (int)(frame.valueMatrix[i][j] * gradientSize);
+      line += gradient[index];
+    }
+    terminalFrame.push_back(line);
+  }
+
+  // Output the frame with colors
+  std::cout << "\033[2J\033[H";
+  for (int i = 0; i < height; i++) {
+    if (i < terminalFrame.size()) {
+      std::string line = terminalFrame[i];
+      short buffR;
+      short buffG;
+      short buffB;
+      for (int j = 0; j < width && j < line.length(); j++) {
+        short R = frame.redMatrix[i][j];
+        short G = frame.greenMatrix[i][j];
+        short B = frame.blueMatrix[i][j];
+        if(R != buffR || G != buffG || B != buffB){
+          std::cout << "\033[0m";
+          std::cout << "\033[38;2;" << R << ";" << G << ";" << B << "m" << line[j];
+        }else{
+          std::cout << line[j];
+        }
+        buffR = R;
+        buffG = G;
+        buffB = B;
+      }
+      // Fill remaining space if line is shorter than width
+      for (int j = line.length(); j < width; j++) {
+        std::cout << ' ';
+      }
+    } else {
+      std::cout << std::string(width, ' ');
+    }
+    // std::cout << std::endl;
+  }
+  std::cout.flush();
+  usleep(this->delay - elapsed);
+}
+
 void TerminalDrawer::output(std::vector<std::string> frame, float elapsed) {
   std::cout << "\033[2J\033[H";
   for (int i = 0; i < height; i++) {
@@ -51,6 +97,7 @@ void TerminalDrawer::output(std::vector<std::string> frame, float elapsed) {
     } else {
       std::cout << std::string(width, ' ');
     }
+    std::cout << std::endl;
   }
   std::cout.flush();
 }

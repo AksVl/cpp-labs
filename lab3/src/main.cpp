@@ -49,7 +49,7 @@ int main() {
 
   TerminalDrawer drawer(screenWidth, screenHeight, 16666);
   //string gradient = " `.-':_,^=;><+!rc*/z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@";
-  string gradient = " .-*:+=%@##";
+  string gradient = " .-*:+=%@#";
   //string gradient = " ##";
   drawer.SetGradient(gradient);
 
@@ -118,8 +118,9 @@ int main() {
     playerY = max(0.1f, min((float)mapHeight - 0.1f, playerY));
 
     EnvRenderer renderer = EnvRenderer(screenWidth, screenHeight, FOV, Depth);
-    vector<vector<double>> shadeMatrix = renderer.render(map, mapWidth, mapHeight, playerX, playerY, playerAngle);
-    drawer.draw(shadeMatrix, elapsedTime);
+    //vector<vector<double>> frameMatrix = renderer.renderEnv(map, mapWidth, mapHeight, playerX, playerY, playerAngle);
+    Frame frameMatrix = renderer.renderEnv(map, mapWidth, mapHeight, playerX, playerY, playerAngle);
+    drawer.draw(frameMatrix, elapsedTime);
   }
   return 0;
 }

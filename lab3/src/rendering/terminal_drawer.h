@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "env_renderer.h"
+
 class TerminalDrawer {
 private:
   int width;
@@ -22,6 +24,7 @@ public:
   int getHeight();
   void SetGradient(std::string gradient);
   void draw(std::vector<std::vector<double>>, float elapsed);
+  void draw(Frame frame, float elapsed);
   void output(std::vector<std::string> frame, float elapsed);
 
   static void getTerminalSize(int &width, int &height);
