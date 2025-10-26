@@ -16,8 +16,10 @@ private:
   int delay;
   std::string gradient;
   int gradientSize;
+  int getColorPair(short R, short G, short B);
 
-public:
+  
+  public:
   TerminalDrawer(int width, int height, int delay);
   ~TerminalDrawer();
   int getWidth();
@@ -25,6 +27,7 @@ public:
   void SetGradient(std::string gradient);
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
+  void ncursesDraw(Frame frame, float elapsed);
   void output(std::vector<std::string> frame, float elapsed);
 
   static void getTerminalSize(int &width, int &height);

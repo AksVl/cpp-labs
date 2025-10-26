@@ -121,6 +121,7 @@ int main() {
     //vector<vector<double>> frameMatrix = renderer.renderEnv(map, mapWidth, mapHeight, playerX, playerY, playerAngle);
     Frame frameMatrix = renderer.renderEnv(map, mapWidth, mapHeight, playerX, playerY, playerAngle);
     drawer.draw(frameMatrix, elapsedTime);
+    //drawer.ncursesDraw(frameMatrix, elapsedTime);
   }
   return 0;
 }
