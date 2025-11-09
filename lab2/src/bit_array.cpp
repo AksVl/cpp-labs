@@ -1,80 +1,16 @@
-#include <vector>
-#include <string>
-#include <algorithm>
-#include <stdexcept>
-#include <bitset>
-#include <cstdint>
 #include "bit_array.h"
+#include <algorithm>
+#include <bitset>
+#include <cmath>
+#include <cstring>
 
-class BitArray {
-public:
-    BitArray();
-    ~BitArray();
+BitArray::BitArray() : num_bits_(0), data_() {}
 
-    explicit BitArray(int num_bits, unsigned long value = 0);
-    BitArray(const BitArray& b);
-
-    void swap(BitArray& b) noexcept;
-
-    BitArray& operator=(const BitArray& b);
-
-    void resize(int num_bits, bool value = false);
-
-    void clear();
-
-    void push_back(bool bit);
-
-    BitArray& operator&=(const BitArray& b);
-    BitArray& operator|=(const BitArray& b);
-    BitArray& operator^=(const BitArray& b);
-
-    BitArray& operator<<=(int n);
-    BitArray& operator>>=(int n);
-    BitArray operator<<(int n) const;
-    BitArray operator>>(int n) const;
-
-    BitArray& set(int n, bool val = true);
-    BitArray& set();
-
-    BitArray& reset(int n);
-    BitArray& reset();
-
-    bool any() const;
-    bool none() const;
-
-    BitArray operator~() const;
-
-    int count() const;
-
-    bool operator[](int i) const;
-
-    int size() const;
-    bool empty() const;
-
-    std::string to_string() const;
-
-private:
-    static const int kWordBits = 64;
-    using word_t = uint64_t;
-
-    int size_;
-    std::vector<word_t> data_;
-
-    void check_index(int i) const;
-    void same_size_or_throw(const BitArray& b) const;
-    void trim();
-    int num_words_needed(int num_bits) const;
-};
-
-BitArray::BitArray() : size_(0), data_() {}
-
-BitArray::~BitArray() = default;
-
-BitArray::BitArray(int num_bits, unsigned long value) : size_(0) {
+BitArray::BitArray(int num_bits, unsigned long value) : num_bits_(0) {
     if (num_bits < 0) {
         throw std::invalid_argument("Negative size");
     }
-    size_ = num_bits;
+    num_bits_ = num_bits;
     int num_words = num_words_needed(num_bits);
     data_.resize(num_words, 0);
 
@@ -90,17 +26,17 @@ BitArray::BitArray(int num_bits, unsigned long value) : size_(0) {
     }
 }
 
-BitArray::BitArray(const BitArray& b) : size_(b.size_), data_(b.data_) {}
+BitArray::BitArray(const BitArray& b) : num_bits_(b.num_bits_), data_(b.data_) {}
 
 void BitArray::swap(BitArray& b) noexcept {
     using std::swap;
-    swap(size_, b.size_);
+    swap(num_bits_, b.num_bits_);
     swap(data_, b.data_);
 }
 
 BitArray& BitArray::operator=(const BitArray& b) {
     if (this != &b) {
-        size_ = b.size_;
+        num_bits_ = b.num_bits_;
         data_ = b.data_;
     }
     return *this;
@@ -110,19 +46,20 @@ void BitArray::resize(int num_bits, bool value) {
     if (num_bits < 0) {
         throw std::invalid_argument("Negative size");
     }
-    if (num_bits == size_) {
+    if (num_bits == static_cast<int>(num_bits_)) {
         return;
     }
 
-    int old_size = size_;
-    size_ = num_bits;
+    size_t old_size = num_bits_;
+    num_bits_ = num_bits;
     int new_num_words = num_words_needed(num_bits);
     data_.resize(new_num_words, 0);
 
-    if (num_bits > old_size) {
+    if (num_bits > static_cast<int>(old_size)) {
         if (value) {
-            for (int i = old_size; i < num_bits; ++i) {
-                set(i, true);
+            // Set all the new bits to 1
+            for (size_t i = old_size; i < static_cast<size_t>(num_bits); ++i) {
+                set(static_cast<int>(i), true);
             }
         }
     }
@@ -135,18 +72,18 @@ void BitArray::resize(int num_bits, bool value) {
 }
 
 void BitArray::clear() {
-    size_ = 0;
+    num_bits_ = 0;
     data_.clear();
 }
 
 void BitArray::push_back(bool bit) {
-    int new_size = size_ + 1;
+    int new_size = static_cast<int>(num_bits_) + 1;
     int new_num_words = num_words_needed(new_size);
     if (new_num_words > static_cast<int>(data_.size())) {
         data_.resize(new_num_words, 0);
     }
-    size_ = new_size;
-    set(size_ - 1, bit);
+    num_bits_ = new_size;
+    set(static_cast<int>(num_bits_) - 1, bit);
 }
 
 BitArray& BitArray::operator&=(const BitArray& b) {
@@ -177,7 +114,7 @@ BitArray& BitArray::operator<<=(int n) {
     if (n < 0) {
         throw std::invalid_argument("Negative shift count");
     }
-    if (n >= size_) {
+    if (n >= static_cast<int>(num_bits_)) {
         reset();
         return *this;
     }
@@ -185,7 +122,7 @@ BitArray& BitArray::operator<<=(int n) {
         return *this;
     }
 
-    int num_words = num_words_needed(size_);
+    int num_words = num_words_needed(static_cast<int>(num_bits_));
     int word_shift = n / kWordBits;
     int bit_shift = n % kWordBits;
 
@@ -194,16 +131,22 @@ BitArray& BitArray::operator<<=(int n) {
         return *this;
     }
 
-    for (int i = 0; i < word_shift; ++i) {
-        data_[i] = 0;
+    // Move words
+    if (word_shift > 0) {
+        for (int i = num_words - 1; i >= word_shift; --i) {
+            data_[i] = data_[i - word_shift];
+        }
+        for (int i = 0; i < word_shift; ++i) {
+            data_[i] = 0;
+        }
     }
 
-    for (int i = num_words - 1; i >= word_shift; --i) {
-        word_t current = data_[i - word_shift] << bit_shift;
-        if (bit_shift != 0 && (i - word_shift - 1) >= 0) {
-            current |= (data_[i - word_shift - 1] >> (kWordBits - bit_shift));
+    // Handle bit shift within words
+    if (bit_shift > 0) {
+        for (int i = num_words - 1; i > 0; --i) {
+            data_[i] = (data_[i] << bit_shift) | (data_[i - 1] >> (kWordBits - bit_shift));
         }
-        data_[i] = current;
+        data_[0] = data_[0] << bit_shift;
     }
 
     trim();
@@ -214,7 +157,7 @@ BitArray& BitArray::operator>>=(int n) {
     if (n < 0) {
         throw std::invalid_argument("Negative shift count");
     }
-    if (n >= size_) {
+    if (n >= static_cast<int>(num_bits_)) {
         reset();
         return *this;
     }
@@ -222,7 +165,7 @@ BitArray& BitArray::operator>>=(int n) {
         return *this;
     }
 
-    int num_words = num_words_needed(size_);
+    int num_words = num_words_needed(static_cast<int>(num_bits_));
     int word_shift = n / kWordBits;
     int bit_shift = n % kWordBits;
 
@@ -231,16 +174,22 @@ BitArray& BitArray::operator>>=(int n) {
         return *this;
     }
 
-    for (int i = num_words - 1; i >= num_words - word_shift; --i) {
-        data_[i] = 0;
+    // Move words
+    if (word_shift > 0) {
+        for (size_t i = 0; i < static_cast<size_t>(num_words - word_shift); ++i) {
+            data_[i] = data_[i + word_shift];
+        }
+        for (int i = num_words - word_shift; i < num_words; ++i) {
+            data_[i] = 0;
+        }
     }
 
-    for (int i = 0; i < num_words - word_shift; ++i) {
-        word_t current = data_[i + word_shift] >> bit_shift;
-        if (bit_shift != 0 && (i + word_shift + 1) < num_words) {
-            current |= (data_[i + word_shift + 1] << (kWordBits - bit_shift));
+    // Handle bit shift within words
+    if (bit_shift > 0) {
+        for (size_t i = 0; i < static_cast<size_t>(num_words - 1); ++i) {
+            data_[i] = (data_[i] >> bit_shift) | (data_[i + 1] << (kWordBits - bit_shift));
         }
-        data_[i] = current;
+        data_[num_words - 1] = data_[num_words - 1] >> bit_shift;
     }
 
     trim();
@@ -316,7 +265,7 @@ BitArray BitArray::operator~() const {
 int BitArray::count() const {
     int cnt = 0;
     for (word_t w : data_) {
-        cnt += std::bitset<64>(w).count();
+        cnt += static_cast<int>(std::bitset<64>(w).count());
     }
     return cnt;
 }
@@ -329,46 +278,48 @@ bool BitArray::operator[](int i) const {
 }
 
 int BitArray::size() const {
-    return size_;
+    return static_cast<int>(num_bits_);
 }
 
 bool BitArray::empty() const {
-    return size_ == 0;
+    return num_bits_ == 0;
 }
 
 std::string BitArray::to_string() const {
-    if (size_ == 0) {
+    if (num_bits_ == 0) {
         return "";
     }
-    std::string s(size_, '0');
-    for (int i = 0; i < size_; ++i) {
-        int word_idx = i / kWordBits;
-        int bit_idx = i % kWordBits;
+    std::string s(num_bits_, '0');
+    for (size_t i = 0; i < num_bits_; ++i) {
+        int word_idx = static_cast<int>(i / kWordBits);
+        int bit_idx = static_cast<int>(i % kWordBits);
         if (data_[word_idx] & (static_cast<word_t>(1) << bit_idx)) {
-            s[size_ - 1 - i] = '1';
+            // MSB (highest index) goes to position 0 in string
+            // LSB (index 0) goes to position size()-1 in string
+            s[num_bits_ - 1 - i] = '1';
         }
     }
     return s;
 }
 
 void BitArray::check_index(int i) const {
-    if (i < 0 || i >= size_) {
+    if (i < 0 || i >= static_cast<int>(num_bits_)) {
         throw std::out_of_range("Bit index out of range");
     }
 }
 
 void BitArray::same_size_or_throw(const BitArray& b) const {
-    if (size_ != b.size_) {
+    if (num_bits_ != b.num_bits_) {
         throw std::invalid_argument("BitArray sizes do not match");
     }
 }
 
 void BitArray::trim() {
-    if (size_ == 0) {
+    if (num_bits_ == 0) {
         return;
     }
-    int last_word_idx = (size_ - 1) / kWordBits;
-    int bits_in_last_word = (size_ - 1) % kWordBits + 1;
+    int last_word_idx = static_cast<int>((num_bits_ - 1) / kWordBits);
+    int bits_in_last_word = static_cast<int>((num_bits_ - 1) % kWordBits) + 1;
     if (bits_in_last_word == kWordBits) {
         return;
     }
