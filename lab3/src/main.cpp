@@ -216,7 +216,7 @@ int main() {
     drawer.draw(frameMatrix, elapsedSec);
 
     // Frame pacing (~60 FPS)
-    usleep(16000);
+    usleep(1600);
   }
 
   return 0;
