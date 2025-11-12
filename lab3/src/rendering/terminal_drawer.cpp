@@ -1,24 +1,24 @@
 #include "terminal_drawer.h"
 #include <chrono>
 #include <iostream>
-#include <ncurses.h>
+// #include <ncurses.h>
 #include <string>
 #include <unistd.h>
 #include <unordered_map>
 #include <vector>
 
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
-  // system("stty raw");
-  initscr();
-  start_color();
+  system("stty raw");
+  // initscr();
+  // start_color();
   this->width = width;
   this->height = height;
   this->delay = delay;
 }
 
 TerminalDrawer::~TerminalDrawer() {
-  // system("stty cooked");
-  endwin();
+  system("stty cooked");
+  //endwin();
 }
 
 int TerminalDrawer::getWidth() { return width; }
@@ -92,47 +92,47 @@ void TerminalDrawer::draw(Frame frame, float elapsed) {
   usleep(this->delay - elapsed);
 }
 
-int TerminalDrawer::getColorPair(short R, short G, short B) {
-  // Create a unique key for this RGB combination
-  int color_key = (R << 16) | (G << 8) | B;
+// int TerminalDrawer::getColorPair(short R, short G, short B) {
+//   // Create a unique key for this RGB combination
+//   int color_key = (R << 16) | (G << 8) | B;
 
-  // Check if we already have this color pair
-  std::unordered_map<int, int> color_map;
-  int next_color_pair = 1;
+//   // Check if we already have this color pair
+//   std::unordered_map<int, int> color_map;
+//   int next_color_pair = 1;
 
-  if (color_map.find(color_key) == color_map.end()) {
-    // Initialize new color if we haven't reached the limit
-    if (next_color_pair < COLOR_PAIRS) {
-      init_color(next_color_pair, R * 1000 / 255, G * 1000 / 255,
-                 B * 1000 / 255);
-      init_pair(next_color_pair, next_color_pair, COLOR_BLACK);
-      color_map[color_key] = next_color_pair++;
-    } else {
-      // Fallback to grayscale if we run out of color pairs
-      int gray = (R + G + B) / 3;
-      return gray > 128 ? 1 : 2; // Assuming pair 1=white, 2=black
-    }
-  }
-  return color_map[color_key];
-}
+//   if (color_map.find(color_key) == color_map.end()) {
+//     // Initialize new color if we haven't reached the limit
+//     if (next_color_pair < COLOR_PAIRS) {
+//       init_color(next_color_pair, R * 1000 / 255, G * 1000 / 255,
+//                  B * 1000 / 255);
+//       init_pair(next_color_pair, next_color_pair, COLOR_BLACK);
+//       color_map[color_key] = next_color_pair++;
+//     } else {
+//       // Fallback to grayscale if we run out of color pairs
+//       int gray = (R + G + B) / 3;
+//       return gray > 128 ? 1 : 2; // Assuming pair 1=white, 2=black
+//     }
+//   }
+//   return color_map[color_key];
+// }
 
-void TerminalDrawer::ncursesDraw(Frame frame, float elapsed) {
-  for (int i = 0; i < height && i < frame.valueMatrix.size(); i++) {
-    for (int j = 0; j < width && j < frame.valueMatrix[i].size(); j++) {
-      int char_index = (int)(frame.valueMatrix[i][j] * gradientSize);
-      char display_char = gradient[char_index];
-      short R = frame.redMatrix[i][j];
-      short G = frame.greenMatrix[i][j];
-      short B = frame.blueMatrix[i][j];
-      int color_pair = getColorPair(R, G, B);
-      attron(COLOR_PAIR(color_pair));
-      mvaddch(i, j, display_char);
-      attroff(COLOR_PAIR(color_pair));
-    }
-  }
-  refresh();
-  usleep(this->delay - elapsed);
-}
+// void TerminalDrawer::ncursesDraw(Frame frame, float elapsed) {
+//   for (int i = 0; i < height && i < frame.valueMatrix.size(); i++) {
+//     for (int j = 0; j < width && j < frame.valueMatrix[i].size(); j++) {
+//       int char_index = (int)(frame.valueMatrix[i][j] * gradientSize);
+//       char display_char = gradient[char_index];
+//       short R = frame.redMatrix[i][j];
+//       short G = frame.greenMatrix[i][j];
+//       short B = frame.blueMatrix[i][j];
+//       int color_pair = getColorPair(R, G, B);
+//       attron(COLOR_PAIR(color_pair));
+//       mvaddch(i, j, display_char);
+//       attroff(COLOR_PAIR(color_pair));
+//     }
+//   }
+//   refresh();
+//   usleep(this->delay - elapsed);
+// }
 
 void TerminalDrawer::output(std::vector<std::string> frame, float elapsed) {
   std::cout << "\033[2J\033[H";

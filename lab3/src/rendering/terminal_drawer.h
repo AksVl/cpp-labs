@@ -2,7 +2,7 @@
 
 #include <string>
 #include <sys/ioctl.h>
-#include <unistd.h> // for usleep
+#include <unistd.h> 
 #include <unistd.h>
 #include <utility>
 #include <vector>
@@ -27,7 +27,7 @@ private:
   void SetGradient(std::string gradient);
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
-  void ncursesDraw(Frame frame, float elapsed);
+  //void ncursesDraw(Frame frame, float elapsed);
   void output(std::vector<std::string> frame, float elapsed);
 
   static void getTerminalSize(int &width, int &height);
