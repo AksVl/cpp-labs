@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 file(GLOB_RECURSE SOURCES
     src/*.cpp
     src/rendering/*.cpp
+    src/input/*.cpp
 )
 
 # Create executable
