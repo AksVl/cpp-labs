@@ -5,23 +5,19 @@
 
 using namespace std;
 
-// wall_color
-short wallRed = 0;
-short wallGreen = 0;
-short wallBlue = 200;
-// boundary_color
-short boundaryRed = 200;
-short boundaryGreen = 200;
-short boundaryBlue = 200;
-
 EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
-                         float viewDepth) {
+                         float viewDepth, Color wallColor,
+                         Color boundaryColor) {
   this->screenWidth = screenWidth;
   this->screenHeight = screenHeight;
   this->FOV = fov;
   this->viewDepth = viewDepth;
+  this->wallColor = wallColor;
+  this->boundaryColor = boundaryColor;
 }
 
+// Original fixed-step raycasting method (prone to precision issues at large
+// distances)
 Frame EnvRenderer::renderEnv(const std::string &map, const int mapWidth,
                              const int mapHeight, const float playerX,
                              const float playerY, const float playerAngle) {
@@ -60,7 +56,7 @@ Frame EnvRenderer::renderEnv(const std::string &map, const int mapWidth,
         hitWall = true;
         distanceToWall = this->viewDepth;
       } else {
-        if (map[testX * mapWidth + testY] == '#') {
+        if (map[testY * mapWidth + testX] == '#') {
           hitWall = true;
 
           vector<pair<float, float>> p;
@@ -108,16 +104,203 @@ Frame EnvRenderer::renderEnv(const std::string &map, const int mapWidth,
       } else if (y > ceiling && y <= floor) {
         if (boundary) {
           frame.valueMatrix[y][x] = value;
-          frame.redMatrix[y][x] = boundaryRed;
-          frame.greenMatrix[y][x] = boundaryGreen;
-          frame.blueMatrix[y][x] = boundaryBlue;
+          frame.redMatrix[y][x] = this->boundaryColor.R;
+          frame.greenMatrix[y][x] = this->boundaryColor.G;
+          frame.blueMatrix[y][x] = this->boundaryColor.B;
         } else {
           frame.valueMatrix[y][x] = value;
-          frame.redMatrix[y][x] = wallRed;
-          frame.greenMatrix[y][x] = wallGreen;
-          frame.blueMatrix[y][x] = wallBlue;
+          frame.redMatrix[y][x] = this->wallColor.R;
+          frame.greenMatrix[y][x] = this->wallColor.G;
+          frame.blueMatrix[y][x] = this->wallColor.B;
         }
       } else {
+        frame.valueMatrix[y][x] = 0.0;
+      }
+    }
+  }
+  return frame;
+}
+
+// New DDA (Digital Differential Analysis) raycasting method
+// More precise and efficient, especially at large distances
+Frame EnvRenderer::renderEnvDDA(const std::string &map, const int mapWidth,
+                                const int mapHeight, const float playerX,
+                                const float playerY, const float playerAngle) {
+  vector<vector<double>> valueMatrix(this->screenHeight,
+                                     vector<double>(this->screenWidth, 0.0));
+  vector<vector<short>> redMatrix(this->screenHeight,
+                                  vector<short>(this->screenWidth, 0));
+  vector<vector<short>> greenMatrix(this->screenHeight,
+                                    vector<short>(this->screenWidth, 0));
+  vector<vector<short>> blueMatrix(this->screenHeight,
+                                   vector<short>(this->screenWidth, 0));
+
+  Frame frame = {.valueMatrix = valueMatrix,
+                 .redMatrix = redMatrix,
+                 .greenMatrix = greenMatrix,
+                 .blueMatrix = blueMatrix};
+
+  // Small epsilon to prevent division by zero
+  const float epsilon = 0.0001f;
+
+  for (int x = 0; x < this->screenWidth; x++) {
+    // Calculate ray position and direction
+    float rayAngle = (playerAngle - FOV / 2.0f) +
+                     ((float)x / (float)this->screenWidth) * FOV;
+    float rayDirX = sinf(rayAngle);
+    float rayDirY = cosf(rayAngle);
+
+    // Player's current map position
+    int mapX = (int)playerX;
+    int mapY = (int)playerY;
+
+    // Length of ray from current position to next x or y-side
+    float sideDistX;
+    float sideDistY;
+
+    // Length of ray from one x or y-side to next x or y-side
+    float deltaDistX = (fabs(rayDirX) < epsilon) ? 1e30 : fabs(1 / rayDirX);
+    float deltaDistY = (fabs(rayDirY) < epsilon) ? 1e30 : fabs(1 / rayDirY);
+
+    float perpWallDist = this->viewDepth; // Default to max distance
+    int stepX;
+    int stepY;
+
+    int hit = 0; // Was there a wall hit?
+    int side;    // Was a NS or a EW wall hit? (0 = x-side, 1 = y-side)
+    bool boundary = false;
+
+    // Calculate step and initial sideDist
+    if (rayDirX < 0) {
+      stepX = -1;
+      sideDistX = (playerX - mapX) * deltaDistX;
+    } else {
+      stepX = 1;
+      sideDistX = (mapX + 1.0f - playerX) * deltaDistX;
+    }
+    if (rayDirY < 0) {
+      stepY = -1;
+      sideDistY = (playerY - mapY) * deltaDistY;
+    } else {
+      stepY = 1;
+      sideDistY = (mapY + 1.0f - playerY) * deltaDistY;
+    }
+
+    // Perform DDA with safety limits
+    int maxSteps = (mapWidth + mapHeight) * 2; // Prevent infinite loops
+    int steps = 0;
+
+    while (hit == 0 && steps < maxSteps) {
+      steps++;
+
+      // Jump to next map square, either in x-direction, or in y-direction
+      if (sideDistX < sideDistY) {
+        sideDistX += deltaDistX;
+        mapX += stepX;
+        side = 0;
+      } else {
+        sideDistY += deltaDistY;
+        mapY += stepY;
+        side = 1;
+      }
+
+      // Check if ray has hit a wall or is out of bounds
+      if (mapX < 0 || mapX >= mapWidth || mapY < 0 || mapY >= mapHeight) {
+        hit = 1;
+        perpWallDist = this->viewDepth;
+      } else if (map[mapY * mapWidth + mapX] == '#') {
+        hit = 1;
+
+        // Calculate distance projected on camera direction
+        if (side == 0) {
+          perpWallDist = (mapX - playerX + (1 - stepX) / 2) / rayDirX;
+        } else {
+          perpWallDist = (mapY - playerY + (1 - stepY) / 2) / rayDirY;
+        }
+
+        // Ensure distance is positive and finite
+        if (perpWallDist <= 0 || !std::isfinite(perpWallDist)) {
+          perpWallDist = this->viewDepth;
+        }
+
+        // Boundary detection (for drawing wall edges)
+        vector<pair<float, float>> p;
+        for (int tx = 0; tx < 2; tx++) {
+          for (int ty = 0; ty < 2; ty++) {
+            float vy = (float)mapY + ty - playerY;
+            float vx = (float)mapX + tx - playerX;
+            float d = sqrt(vx * vx + vy * vy);
+            // Prevent division by zero in dot product calculation
+            if (d > epsilon) {
+              float dot = (rayDirX * vx / d) + (rayDirY * vy / d);
+              // Ensure dot product is in valid range for acos
+              dot = std::max(-1.0f, std::min(1.0f, dot));
+              p.push_back(make_pair(d, dot));
+            }
+          }
+        }
+
+        if (p.size() >= 3) {
+          sort(p.begin(), p.end(),
+               [](const pair<float, float> &left,
+                  const pair<float, float> &right) {
+                 return left.first < right.first;
+               });
+
+          float fBound = 0.005;
+          if (acos(p.at(0).second) < fBound)
+            boundary = true;
+          if (acos(p.at(1).second) < fBound)
+            boundary = true;
+          if (acos(p.at(2).second) < fBound)
+            boundary = true;
+        }
+      }
+    }
+
+    // If we hit the step limit, ensure we have a valid distance
+    if (steps >= maxSteps) {
+      perpWallDist = this->viewDepth;
+    }
+
+    float distanceToWall =
+        std::max(epsilon, std::min(this->viewDepth, perpWallDist));
+
+    // Calculate height of line to draw on screen
+    int lineHeight = (int)(2 * this->screenHeight / distanceToWall);
+
+    // Calculate lowest and highest pixel to fill in current stripe
+    int drawStart = -lineHeight / 2 + this->screenHeight / 2;
+    drawStart = std::max(0, drawStart);
+    int drawEnd = lineHeight / 2 + this->screenHeight / 2;
+    drawEnd = std::min(this->screenHeight - 1, drawEnd);
+
+    // Calculate shading value based on distance
+    double value = 0.0;
+    if (hit && distanceToWall < this->viewDepth) {
+      value = 1.0f - (distanceToWall / this->viewDepth);
+      value = std::max(0.0, std::min(1.0, value)); // Clamp to [0,1]
+      if (boundary) {
+        value = std::max(0.0, value - 0.3);
+      }
+    }
+
+    // Draw the walls, ceiling, and floor
+    for (int y = 0; y < this->screenHeight; y++) {
+      if (y >= drawStart && y <= drawEnd) {
+        // Wall slice
+        frame.valueMatrix[y][x] = value;
+        if (boundary) {
+          frame.redMatrix[y][x] = this->boundaryColor.R;
+          frame.greenMatrix[y][x] = this->boundaryColor.G;
+          frame.blueMatrix[y][x] = this->boundaryColor.B;
+        } else {
+          frame.redMatrix[y][x] = this->wallColor.R;
+          frame.greenMatrix[y][x] = this->wallColor.G;
+          frame.blueMatrix[y][x] = this->wallColor.B;
+        }
+      } else {
+        // Ceiling and floor
         frame.valueMatrix[y][x] = 0.0;
       }
     }

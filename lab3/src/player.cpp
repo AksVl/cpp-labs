@@ -2,27 +2,22 @@
 #include <cmath>
 
 void Player::reactOnInput(std::vector<Input> inputs, std::string map,
-                          int mapWidth, float elapsedSec) {
+                          int mapWidth, int mapHeight, float elapsedSec) {
   for (auto input : inputs) {
     if (input.isActive) {
       float currentMoveSpeed = this->moveSpeed * elapsedSec;
       float currentRotationSpeed = this->rotationSpeed * elapsedSec;
+      float newX = this->x;
+      float newY = this->y;
+
       switch (input.name) {
       case MOVE_FORWARD:
-        this->x += sinf(this->angle) * currentMoveSpeed;
-        this->y += cosf(this->angle) * currentMoveSpeed;
-        if (map[(int)this->x * mapWidth + (int)this->y] == '#') {
-          this->x -= sinf(this->angle) * currentMoveSpeed;
-          this->y -= cosf(this->angle) * currentMoveSpeed;
-        }
+        newX = this->x + sinf(this->angle) * currentMoveSpeed;
+        newY = this->y + cosf(this->angle) * currentMoveSpeed;
         break;
       case MOVE_BACKWARD:
-        this->x -= sinf(this->angle) * currentMoveSpeed;
-        this->y -= cosf(this->angle) * currentMoveSpeed;
-        if (map[(int)this->x * mapWidth + (int)this->y] == '#') {
-          this->x += sinf(this->angle) * currentMoveSpeed;
-          this->y += cosf(this->angle) * currentMoveSpeed;
-        }
+        newX = this->x - sinf(this->angle) * currentMoveSpeed;
+        newY = this->y - cosf(this->angle) * currentMoveSpeed;
         break;
       case TURN_LEFT:
         this->angle -= currentRotationSpeed;
@@ -30,8 +25,18 @@ void Player::reactOnInput(std::vector<Input> inputs, std::string map,
       case TURN_RIGHT:
         this->angle += currentRotationSpeed;
       }
+      if (input.name == MOVE_FORWARD || input.name == MOVE_BACKWARD) {
+        if (newX >= 0 && newX < mapWidth && newY >= 0 && newY < mapHeight) {
+          int mapX = (int)newX;
+          int mapY = (int)newY;
+          if (map[mapY * mapWidth + mapX] != '#') {
+            this->x = newX;
+            this->y = newY;
+          }
+        }
+      }
     }
   }
-  this->x = std::max(0.5f, std::min(15.5f, this->x));
-  this->y = std::max(0.5f, std::min(15.5f, this->y));
+  this->x = std::max(0.5f, std::min((float)mapWidth - 0.5f, this->x));
+  this->y = std::max(0.5f, std::min((float)mapHeight - 0.5f, this->y));
 }

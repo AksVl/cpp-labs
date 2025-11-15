@@ -15,8 +15,8 @@ public:
   }
   ~Player() {}
 
-  void reactOnInput(std::vector<Input> inputs, std::string map,
-                            int mapWidth, float elapsedSec);
+  void reactOnInput(std::vector<Input> inputs, std::string map, int mapWidth,
+                    int mapHeight, float elapsedSec);
   // TODO: implement some kind of Context class so it is not needed to pass map
   // and mapWidth explicitly
   float getX() { return this->x; }

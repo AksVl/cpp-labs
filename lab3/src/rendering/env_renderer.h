@@ -12,17 +12,27 @@ typedef struct Frame{
   std::vector<std::vector<short>> blueMatrix;
 }Frame;
 
+typedef struct Color{
+  short R;
+  short G;
+  short B;
+}Color;
+
 class EnvRenderer {
 private:
     int screenWidth;
     int screenHeight;
     float FOV;
     float viewDepth;
+    Color wallColor;
+    Color boundaryColor;
 public:
-  EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth);
+  EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth, Color wallColor, Color boundaryColor);
   ~EnvRenderer(){};
  // std::vector<std::vector<double>> renderEnv(const std::string &map, const int mapWidth, const int mapHeight,
 //            const float playerX, const float playerY, const float playerAngle);
   Frame renderEnv(const std::string &map, const int mapWidth, const int mapHeight,
+              const float playerX, const float playerY, const float playerAngle);
+  Frame renderEnvDDA(const std::string &map, const int mapWidth, const int mapHeight,
               const float playerX, const float playerY, const float playerAngle);
 };
