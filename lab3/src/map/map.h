@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../rendering/env_renderer.h"
 #include <string>
 

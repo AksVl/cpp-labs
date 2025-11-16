@@ -1,20 +1,25 @@
 #pragma once
+
 #include "input/direct_keyboard.h"
 #include "input/input_manager.h"
 #include <string>
 #include <vector>
 
+#define MOVE_SPEED 4.0f
+#define ROTATION_SPEED 2.0f
+#define ROTATION_SPEED_MULTIPLIER 0.3f
+#define INIT_HEALTH 100
+
 class Player {
 public:
-  Player(float x, float y, float angle, float moveSpeed, float rotationSpeed,
-         float rotationSpeedMultiplier) {
+  Player(float x, float y, float angle) {
     this->x = x;
     this->y = y;
     this->angle = angle;
-    this->moveSpeed = moveSpeed;
-    this->rotationSpeed = rotationSpeed;
-    this->rotationSpeedMultiplier = rotationSpeedMultiplier;
-    this->health = 100;
+    this->moveSpeed = MOVE_SPEED;
+    this->rotationSpeed = ROTATION_SPEED;
+    this->rotationSpeedMultiplier = ROTATION_SPEED_MULTIPLIER;
+    this->health = INIT_HEALTH;
   }
   ~Player() {}
 
