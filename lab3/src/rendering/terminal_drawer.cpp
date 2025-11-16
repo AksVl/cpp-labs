@@ -220,3 +220,18 @@ void TerminalDrawer::getTerminalSize(int &width, int &height) {
   width = w.ws_col;
   height = w.ws_row;
 }
+
+std::string TerminalDrawer::getUIMessageScreen(int width, int height,
+                                        std::string message) {
+  std::string screenMessage;
+  for (int i = 0; i < (width * height) / 2 - (width / 2 + (message.size() / 2));
+       i++) {
+    screenMessage += " ";
+  }
+  screenMessage += message;
+  for (int i = 0; i < (width * height) / 2 - (width / 2 + (message.size() / 2));
+       i++) {
+    screenMessage += " ";
+  }
+  return screenMessage;
+}

@@ -4,6 +4,9 @@
 void Player::updateState(std::vector<Input> inputs, std::string map,
                          int mapWidth, int mapHeight, float elapsedSec) {
   this->reactOnInput(inputs, map, mapWidth, mapHeight, elapsedSec);
+  if (this->health <= 0) {
+    this->health = 0;
+  }
 }
 
 void Player::reactOnInput(std::vector<Input> inputs, std::string map,

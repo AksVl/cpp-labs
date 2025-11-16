@@ -39,4 +39,5 @@ public:
   void output(std::vector<std::string> frame, float elapsed);
 
   static void getTerminalSize(int &width, int &height);
+  static std::string getUIMessageScreen(int width, int height, std::string message);
 };

@@ -9,10 +9,33 @@
 #include <iostream>
 #include <vector>
 
-#define PAUSE_MSG
-#define RESUMING_MSG
+#define GAME_OVER_MESSAGE "GAME OVER"
+#define PAUSED_MESSAGE "PAUSED"
+#define HEALTH_IDICATION "HEALTH: "
 
 using namespace std;
+
+void deathScreen(bool &running, InputManager &inputManager,
+                 TerminalDrawer &drawer, const Frame &frameMatrix,
+                 float elapsedSec, int screenWidth, int screenHeight) {
+  string message = TerminalDrawer::getUIMessageScreen(screenWidth, screenHeight,
+                                                      GAME_OVER_MESSAGE);
+  UIwindow deathUi = {screenWidth, screenHeight, message};
+  drawer.drawWithUI(frameMatrix, elapsedSec, deathUi);
+  int spent = 0;
+  while (running) {
+    spent += 1;
+    inputManager.updateInput();
+    if (inputManager.checkForQuit()) {
+      running = false;
+      return;
+    }
+    usleep(16000);
+    if (spent > 150) {
+      running = false;
+    }
+  }
+}
 
 int main() {
   int screenWidth, screenHeight;
@@ -40,58 +63,67 @@ int main() {
   float moveSpeed = 4.0f;
   float rotationSpeed = 2.0f;
   float rotationSpeedMultiplier = 0.3f;
+
   Player player(map.getInitPlayerX(), map.getInitPlayerY(),
                 map.getInitPlayerAngle(), moveSpeed, rotationSpeed,
                 rotationSpeedMultiplier);
 
   InputManager inputManager;
 
-  auto tp1 = chrono::system_clock::now();
+  auto timeStamp1 = chrono::system_clock::now();
+  int destinedLoopDuration = 1900;
 
   bool running = true;
+  bool paused = false;
+  float pausedInputDelay = 0.2f;
+  float timeFromLastPauseInput = pausedInputDelay + 1.0f;
+
+  
 
   while (running) {
     // stuff to make time constant
-    auto tp2 = chrono::system_clock::now();
-    chrono::duration<float> elapsedTime = tp2 - tp1;
-    tp1 = tp2;
+    auto timeStamp2 = chrono::system_clock::now();
+    chrono::duration<float> elapsedTime = timeStamp2 - timeStamp1;
+    timeStamp1 = timeStamp2;
     float elapsedSec = elapsedTime.count();
-    // input
-    player.updateState(inputManager.getInput(), map.getMap(), map.getMapWidth(),
-                       map.getMapHeight(), elapsedSec);
+
     // rendering
     Frame frameMatrix = renderer.renderEnvDDA(map.getMap(), map.getMapWidth(),
                                               map.getMapHeight(), player.getX(),
                                               player.getY(), player.getAngle());
+    UIwindow ui;
 
-    inputManager.updateInput();
-
-    // pause
-    if (inputManager.checkForPauseAndResume()) {
-      UIwindow ui = {screenWidth, 1, "PAUSED"};
-      drawer.drawWithUI(frameMatrix, elapsedSec, ui);
-      usleep(300000);
-      while (running) {
-        inputManager.updateInput();
-        if (inputManager.checkForQuit()) {
-          running = false;
-        }
-        if (inputManager.checkForPauseAndResume()) {
-          UIwindow ui = {screenWidth, 1, "RESUMING..."};
-          drawer.drawWithUI(frameMatrix, elapsedSec, ui);
-          usleep(300000);
-          break;
-        }
-        usleep(16000);
-      }
+    // input
+    if (!paused) {
+      player.updateState(inputManager.getInput(), map.getMap(),
+                         map.getMapWidth(), map.getMapHeight(), elapsedSec);
+      ui = {screenWidth, 1, HEALTH_IDICATION + to_string(player.getHealth())};
+      
+    } else {
+      ui = {screenWidth, 1, PAUSED_MESSAGE};
     }
 
+    if (timeFromLastPauseInput < pausedInputDelay) {
+      timeFromLastPauseInput += elapsedSec;
+    }
+    drawer.drawWithUI(frameMatrix, elapsedSec, ui);
+    inputManager.updateInput();
+    // pause
+    if (inputManager.checkForPauseAndResume() &&
+        timeFromLastPauseInput >= pausedInputDelay) {
+          paused = !paused;
+          timeFromLastPauseInput = 0.0f;
+    }
+    
     if (inputManager.checkForQuit()) {
       running = false;
     }
-    UIwindow ui = {screenWidth, 1, "HEALTH: " + to_string(player.getHealth())};
-    drawer.drawWithUI(frameMatrix, elapsedSec, ui);
-    usleep(1600);
+    if (player.getHealth() <= 0) {
+      deathScreen(running, inputManager, drawer, frameMatrix, elapsedSec,
+                  screenWidth, screenHeight);
+      running = false;
+    }
+    usleep(destinedLoopDuration - elapsedSec);
   }
   return 0;
 }
