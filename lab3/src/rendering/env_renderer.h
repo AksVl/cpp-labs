@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../characters/enemy.h"
+#include "../objects/enemy.h"
+#include "../objects/endpoint.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -28,10 +29,11 @@ private:
   Color wallColor;
   Color boundaryColor;
   Color enemyColor;
+  Color endPointColor;
 
 public:
   EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth,
-              Color wallColor, Color boundaryColor, Color enemyColor);
+              Color wallColor, Color boundaryColor, Color enemyColor, Color endPointColor);
 
   ~EnvRenderer(){};
   // std::vector<std::vector<double>> renderEnv(const std::string &map, const
@@ -48,6 +50,6 @@ public:
 
   Frame renderAll(const std::string &map, const int mapWidth,
                   const int mapHeight, const float playerX, const float playerY,
-                  const float playerAngle, const std::vector<Enemy> &enemies);
+                  const float playerAngle, const std::vector<Enemy> &enemies, EndPoint &endPoint);
 
 };

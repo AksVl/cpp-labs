@@ -7,7 +7,7 @@ using namespace std;
 
 EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
                          float viewDepth, Color wallColor, Color boundaryColor,
-                         Color enemyColor) {
+                         Color enemyColor, Color endPointColor) {
   this->screenWidth = screenWidth;
   this->screenHeight = screenHeight;
   this->FOV = fov;
@@ -15,6 +15,7 @@ EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
   this->wallColor = wallColor;
   this->boundaryColor = boundaryColor;
   this->enemyColor = enemyColor;
+  this->endPointColor = endPointColor;
 }
 
 // Original fixed-step raycasting method (prone to precision issues at large
@@ -311,7 +312,8 @@ Frame EnvRenderer::renderEnvDDA(const std::string &map, const int mapWidth,
 Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
                              const int mapHeight, const float playerX,
                              const float playerY, const float playerAngle,
-                             const std::vector<Enemy> &enemies) {
+                             const std::vector<Enemy> &enemies,
+                             EndPoint &endPoint) {
   vector<vector<double>> valueMatrix(this->screenHeight,
                                      vector<double>(this->screenWidth, 0.0));
   vector<vector<short>> redMatrix(this->screenHeight,
@@ -352,6 +354,7 @@ Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
     int side;
     bool boundary = false;
     bool hitEnemy = false;
+    bool hitEndPoint = false;
     float hitDistance = this->viewDepth;
 
     if (rayDirX < 0) {
@@ -409,6 +412,23 @@ Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
           hit = 1;
           break;
         }
+      }
+
+      // Check for endpoint hits
+      float dx = endPoint.getX() - currentRayX;
+      float dy = endPoint.getY() - currentRayY;
+      float distanceToEndPoint = sqrt(dx * dx + dy * dy);
+
+      float ddx = endPoint.getX() - playerX;
+      float ddy = endPoint.getY() - playerY;
+      float actualDistanceToEndPoint = sqrt(ddx * ddx + ddy * ddy);
+
+      if (distanceToEndPoint < endPoint.getRadius() &&
+          currentRayDist < hitDistance) {
+        hitEndPoint = true;
+        hitDistance = actualDistanceToEndPoint;
+        hit = 1;
+        break;
       }
 
       if (hitEnemy) {
@@ -496,6 +516,10 @@ Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
           frame.redMatrix[y][x] = this->enemyColor.R;
           frame.greenMatrix[y][x] = this->enemyColor.G;
           frame.blueMatrix[y][x] = this->enemyColor.B;
+        } else if (hitEndPoint) {
+          frame.redMatrix[y][x] = this->endPointColor.R;
+          frame.greenMatrix[y][x] = this->endPointColor.G;
+          frame.blueMatrix[y][x] = this->endPointColor.B;
         } else if (boundary) {
           frame.redMatrix[y][x] = this->boundaryColor.R;
           frame.greenMatrix[y][x] = this->boundaryColor.G;

@@ -1,7 +1,7 @@
-#include "characters/enemy.h"
-#include "characters/player.h"
 #include "input/input_manager.h"
 #include "map/map.h"
+#include "objects/enemy.h"
+#include "objects/player.h"
 #include "rendering/env_renderer.h"
 #include "rendering/terminal_drawer.h"
 #include <algorithm>
@@ -10,7 +10,8 @@
 #include <iostream>
 #include <vector>
 
-#define GAME_OVER_MESSAGE "GAME OVER"
+#define GAME_OVER_MESSAGE "DEAD"
+#define WIN_MESSAGE "ESCAPED ALIVE"
 #define PAUSED_MESSAGE "PAUSED"
 #define HEALTH_IDICATION "HEALTH: "
 
@@ -38,7 +39,29 @@ void deathScreen(bool &running, InputManager &inputManager,
       return;
     }
     usleep(16000);
-    if (spent > 150) {
+    if (spent > 100) {
+      running = false;
+    }
+  }
+}
+
+void winScreen(bool &running, InputManager &inputManager,
+               TerminalDrawer &drawer, const Frame &frameMatrix,
+               float elapsedSec, int screenWidth, int screenHeight) {
+  string message = TerminalDrawer::getUIMessageScreen(screenWidth, screenHeight,
+                                                      WIN_MESSAGE);
+  UIwindow deathUi = {screenWidth, screenHeight, message};
+  drawer.drawWithUI(frameMatrix, elapsedSec, deathUi);
+  int spent = 0;
+  while (running) {
+    spent += 1;
+    inputManager.updateInput();
+    if (inputManager.checkForQuit()) {
+      running = false;
+      return;
+    }
+    usleep(16000);
+    if (spent > 250) {
       running = false;
     }
   }
@@ -62,9 +85,11 @@ int main() {
   fclose(map_file);
 
   Color enemyColor = {255, 0, 0};
+  Color endPointColor = {255, 255, 255};
 
   EnvRenderer renderer(screenWidth, screenHeight, FOV, DEPTH,
-                       map.getWallColor(), map.getBoundaryColor(), enemyColor);
+                       map.getWallColor(), map.getBoundaryColor(), enemyColor,
+                       endPointColor);
 
   Player player(map.getInitPlayerX(), map.getInitPlayerY(),
                 map.getInitPlayerAngle());
@@ -75,6 +100,8 @@ int main() {
   vector<Enemy> enemies;
   enemies.push_back(enemy);
   enemies.push_back(enemy2);
+
+  EndPoint endPoint(9.0f, 27.0f, 0.5f);
 
   InputManager inputManager;
 
@@ -99,7 +126,7 @@ int main() {
     //     player.getY(), player.getAngle(), enemies);
     Frame frameMatrix = renderer.renderAll(
         map.getMap(), map.getMapWidth(), map.getMapHeight(), player.getX(),
-        player.getY(), player.getAngle(), enemies);
+        player.getY(), player.getAngle(), enemies, endPoint);
     UIwindow ui;
 
     if (!paused) {
@@ -129,6 +156,12 @@ int main() {
     if (player.getHealth() <= 0) {
       deathScreen(running, inputManager, drawer, frameMatrix, elapsedSec,
                   screenWidth, screenHeight);
+      running = false;
+    }
+    if (abs(player.getX() - endPoint.getX()) < endPoint.getRadius() &&
+        abs(player.getY() - endPoint.getY()) < endPoint.getRadius()) {
+      winScreen(running, inputManager, drawer, frameMatrix, elapsedSec,
+                screenWidth, screenHeight);
       running = false;
     }
     usleep(destinedLoopDuration - elapsedSec);
