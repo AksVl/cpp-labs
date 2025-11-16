@@ -17,8 +17,9 @@ TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
 }
 
 TerminalDrawer::~TerminalDrawer() {
+  std::cout << "\033[?25h";
   system("stty cooked");
-  //endwin();
+  // endwin();
 }
 
 int TerminalDrawer::getWidth() { return width; }
@@ -88,6 +89,63 @@ void TerminalDrawer::draw(Frame frame, float elapsed) {
     }
     // std::cout << std::endl;
   }
+  std::cout.flush();
+  usleep(this->delay - elapsed);
+}
+
+void TerminalDrawer::drawWithUI(Frame frame, float elapsed, int UIheight,
+                                int playerHealth) {
+  std::vector<std::string> terminalFrame;
+  for (int i = 0; i < height - UIheight; i++) {
+    std::string line = "";
+    for (int j = 0; j < width; j++) {
+      int index = (int)(frame.valueMatrix[i][j] * gradientSize);
+      line += gradient[index];
+    }
+    terminalFrame.push_back(line);
+  }
+
+  // Output the frame with colors
+  std::cout << "\033[2J\033[H";
+  for (int i = 0; i < height - UIheight; i++) {
+    if (i < terminalFrame.size()) {
+      std::string line = terminalFrame[i];
+      short buffR;
+      short buffG;
+      short buffB;
+      for (int j = 0; j < width && j < line.length(); j++) {
+        short R = frame.redMatrix[i][j];
+        short G = frame.greenMatrix[i][j];
+        short B = frame.blueMatrix[i][j];
+        if (R != buffR || G != buffG || B != buffB) {
+          std::cout << "\033[0m";
+          std::cout << "\033[38;2;" << R << ";" << G << ";" << B << "m"
+                    << line[j];
+        } else {
+          std::cout << line[j];
+        }
+        buffR = R;
+        buffG = G;
+        buffB = B;
+      }
+      // Fill remaining space if line is shorter than width
+      for (int j = line.length(); j < width; j++) {
+        std::cout << ' ';
+      }
+    } else {
+      std::cout << std::string(width, ' ');
+    }
+    // std::cout << std::endl;
+  }
+  // for (int i = height - UIheight; i < height; i++) {
+  //   std::cout << "\033[0m";
+  //   std::cout << "\033[38;2;0;0;0m";
+  //   std::cout << std::string(width, ' ');
+  // }
+  //std::cout << "\033[0m";
+  std::cout << "\033[38;0;0;0;m";
+  std::cout << "Health: " << playerHealth;
+  std::cout << "\033[?25l";
   std::cout.flush();
   usleep(this->delay - elapsed);
 }

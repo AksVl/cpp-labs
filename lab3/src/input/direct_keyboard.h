@@ -8,6 +8,7 @@
 #define KEY_S 31
 #define KEY_D 32
 #define KEY_ESC 1
+#define KEY_LEFTSHIFT 42
 
 class DirectKeyboard {
 private:

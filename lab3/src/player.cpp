@@ -1,16 +1,27 @@
 #include "player.h"
 #include <cmath>
 
+void Player::updateState(std::vector<Input> inputs, std::string map,
+                         int mapWidth, int mapHeight, float elapsedSec) {
+  this->reactOnInput(inputs, map, mapWidth, mapHeight, elapsedSec);
+}
+
 void Player::reactOnInput(std::vector<Input> inputs, std::string map,
                           int mapWidth, int mapHeight, float elapsedSec) {
+  bool isRotationSpeedMultiplied = false;
   for (auto input : inputs) {
     if (input.isActive) {
       float currentMoveSpeed = this->moveSpeed * elapsedSec;
       float currentRotationSpeed = this->rotationSpeed * elapsedSec;
+      if(isRotationSpeedMultiplied) {
+        currentRotationSpeed *= this->rotationSpeedMultiplier;
+      }
       float newX = this->x;
       float newY = this->y;
 
       switch (input.name) {
+      case TURN_FASTER:
+        isRotationSpeedMultiplied = true;
       case MOVE_FORWARD:
         newX = this->x + sinf(this->angle) * currentMoveSpeed;
         newY = this->y + cosf(this->angle) * currentMoveSpeed;

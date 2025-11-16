@@ -1,4 +1,5 @@
 #include "input/input_manager.h"
+#include "map/map.h"
 #include "player.h"
 #include "rendering/env_renderer.h"
 #include "rendering/terminal_drawer.h"
@@ -16,61 +17,29 @@ int main() {
   screenHeight--;
 
   float FOV = 3.14159f / 4.0f;
-  float Depth = 26.0f;
-
-  TerminalDrawer drawer(screenWidth, screenHeight, 16666);
+  float Depth = 16.0f;
+  int delayBetweenFrames = 10000;
+  TerminalDrawer drawer(screenWidth, screenHeight, delayBetweenFrames);
   string gradient = " .-:*+=%#@";
-  //string gradient = " `.-':_,^=;><+!rc*/z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@";
-  //string gradient = " .,:;xX&@";
+  // string gradient = "
+  // `.-':_,^=;><+!rc*/z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@";
+  // string gradient = " .,:;xX&@";
   drawer.SetGradient(gradient);
 
-  string map;
-  map += "################";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#...##....##...#";
-  map += "#...##....##...#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#...##....##...#";
-  map += "#...##....##...#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "####..##########";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#...##....##...#";
-  map += "#...##....##...#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#...##....##...#";
-  map += "#...##....##...#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "#..............#";
-  map += "################";
-  int mapHeight = 30;
-  int mapWidth = 16;
-  Color wallColor = {0, 0, 200};
-  Color boundaryColor = {200, 200, 200};
+  // load map
+  FILE *map_file = fopen("./mapfile.txt", "r");
+  Map map = Map(map_file);
+  fclose(map_file);
 
-  EnvRenderer renderer(screenWidth, screenHeight, FOV, Depth, wallColor,
-                       boundaryColor);
+  EnvRenderer renderer(screenWidth, screenHeight, FOV, Depth,
+                       map.getWallColor(), map.getBoundaryColor());
 
-  float initPlayerX = 8.0f;
-  float initPlayerY = 8.0f;
-  float initPlayerAngle = 1.5f;
-
-  float moveSpeed = 3.0f;
+  float moveSpeed = 4.0f;
   float rotationSpeed = 0.85f;
-  Player player(initPlayerX, initPlayerY, initPlayerAngle, moveSpeed,
-                rotationSpeed);
+  float rotationSpeedMultiplier = 3.0f;
+  Player player(map.getInitPlayerX(), map.getInitPlayerY(),
+                map.getInitPlayerAngle(), moveSpeed, rotationSpeed,
+                rotationSpeedMultiplier);
 
   InputManager inputManager;
 
@@ -89,15 +58,15 @@ int main() {
     if (inputManager.checkForQuit()) {
       running = false;
     }
-    player.reactOnInput(inputManager.getInput(), map, mapWidth, mapHeight,
-                        elapsedSec);
+    player.updateState(inputManager.getInput(), map.getMap(),
+                        map.getMapWidth(), map.getMapHeight(), elapsedSec);
     // rendering
-    Frame frameMatrix =
-        renderer.renderEnvDDA(map, mapWidth, mapHeight, player.getX(),
-                           player.getY(), player.getAngle());
+    Frame frameMatrix = renderer.renderEnvDDA(map.getMap(), map.getMapWidth(),
+                                              map.getMapHeight(), player.getX(),
+                                              player.getY(), player.getAngle());
     // drawing
-    drawer.draw(frameMatrix, elapsedSec);
-
+    // drawer.draw(frameMatrix, elapsedSec);
+    drawer.drawWithUI(frameMatrix, elapsedSec, 1, player.getHealth());
     usleep(1600);
   }
 

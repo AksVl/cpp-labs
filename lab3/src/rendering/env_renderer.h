@@ -26,6 +26,7 @@ private:
     float viewDepth;
     Color wallColor;
     Color boundaryColor;
+    Color enemyColor;
 public:
   EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth, Color wallColor, Color boundaryColor);
   ~EnvRenderer(){};

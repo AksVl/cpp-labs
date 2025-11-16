@@ -13,6 +13,7 @@ class TerminalDrawer {
 private:
   int width;
   int height;
+  int UIheight;
   int delay;
   std::string gradient;
   int gradientSize;
@@ -27,6 +28,7 @@ private:
   void SetGradient(std::string gradient);
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
+  void drawWithUI(Frame frame, float elapsed, int UIheight, int playerHealth);
   //void ncursesDraw(Frame frame, float elapsed);
   void output(std::vector<std::string> frame, float elapsed);
 

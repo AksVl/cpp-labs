@@ -11,7 +11,10 @@ file(GLOB_RECURSE SOURCES
     src/*.cpp
     src/rendering/*.cpp
     src/input/*.cpp
+    src/map/*.cpp
 )
+
+configure_file(${CMAKE_SOURCE_DIR}/src/mapfile.txt ${CMAKE_BINARY_DIR}/mapfile.txt COPYONLY)
 
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
