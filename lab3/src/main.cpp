@@ -1,6 +1,6 @@
+#include "characters/player.h"
 #include "input/input_manager.h"
 #include "map/map.h"
-#include "player.h"
 #include "rendering/env_renderer.h"
 #include "rendering/terminal_drawer.h"
 #include <algorithm>
@@ -14,7 +14,6 @@ using namespace std;
 int main() {
   int screenWidth, screenHeight;
   TerminalDrawer::getTerminalSize(screenWidth, screenHeight);
-  screenHeight--;
 
   float FOV = 3.14159f / 4.0f;
   float Depth = 16.0f;
@@ -54,21 +53,41 @@ int main() {
     tp1 = tp2;
     float elapsedSec = elapsedTime.count();
     // input
-    inputManager.updateInput();
-    if (inputManager.checkForQuit()) {
-      running = false;
-    }
-    player.updateState(inputManager.getInput(), map.getMap(),
-                        map.getMapWidth(), map.getMapHeight(), elapsedSec);
+    player.updateState(inputManager.getInput(), map.getMap(), map.getMapWidth(),
+                       map.getMapHeight(), elapsedSec);
     // rendering
     Frame frameMatrix = renderer.renderEnvDDA(map.getMap(), map.getMapWidth(),
                                               map.getMapHeight(), player.getX(),
                                               player.getY(), player.getAngle());
-    // drawing
-    // drawer.draw(frameMatrix, elapsedSec);
-    drawer.drawWithUI(frameMatrix, elapsedSec, 1, player.getHealth());
+
+    inputManager.updateInput();
+
+    // pause
+    if (inputManager.checkForPauseAndResume()) {
+      UIwindow ui = {screenWidth, 1, "PAUSED"};
+      drawer.drawWithUI(frameMatrix, elapsedSec, ui);
+      usleep(300000);
+      while (running) {
+        inputManager.updateInput();
+        if (inputManager.checkForQuit()) {
+          running = false;
+        }
+        if (inputManager.checkForPauseAndResume()) {
+          UIwindow ui = {screenWidth, 1, "RESUMING..."};
+          drawer.drawWithUI(frameMatrix, elapsedSec, ui);
+          usleep(300000);
+          break;
+        }
+        usleep(16000);
+      }
+    }
+
+    if (inputManager.checkForQuit()) {
+      running = false;
+    }
+    UIwindow ui = {screenWidth, 1, "HEALTH: " + to_string(player.getHealth())};
+    drawer.drawWithUI(frameMatrix, elapsedSec, ui);
     usleep(1600);
   }
-
   return 0;
 }

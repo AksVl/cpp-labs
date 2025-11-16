@@ -93,10 +93,9 @@ void TerminalDrawer::draw(Frame frame, float elapsed) {
   usleep(this->delay - elapsed);
 }
 
-void TerminalDrawer::drawWithUI(Frame frame, float elapsed, int UIheight,
-                                int playerHealth) {
+void TerminalDrawer::drawWithUI(Frame frame, float elapsed, UIwindow ui) {
   std::vector<std::string> terminalFrame;
-  for (int i = 0; i < height - UIheight; i++) {
+  for (int i = 0; i < height - ui.height; i++) {
     std::string line = "";
     for (int j = 0; j < width; j++) {
       int index = (int)(frame.valueMatrix[i][j] * gradientSize);
@@ -107,7 +106,7 @@ void TerminalDrawer::drawWithUI(Frame frame, float elapsed, int UIheight,
 
   // Output the frame with colors
   std::cout << "\033[2J\033[H";
-  for (int i = 0; i < height - UIheight; i++) {
+  for (int i = 0; i < height - ui.height; i++) {
     if (i < terminalFrame.size()) {
       std::string line = terminalFrame[i];
       short buffR;
@@ -137,14 +136,14 @@ void TerminalDrawer::drawWithUI(Frame frame, float elapsed, int UIheight,
     }
     // std::cout << std::endl;
   }
-  // for (int i = height - UIheight; i < height; i++) {
+  // for (int i = height - ui.height; i < height; i++) {
   //   std::cout << "\033[0m";
   //   std::cout << "\033[38;2;0;0;0m";
   //   std::cout << std::string(width, ' ');
   // }
   //std::cout << "\033[0m";
   std::cout << "\033[38;0;0;0;m";
-  std::cout << "Health: " << playerHealth;
+  std::cout << ui.message;
   std::cout << "\033[?25l";
   std::cout.flush();
   usleep(this->delay - elapsed);

@@ -83,5 +83,5 @@ bool DirectKeyboard::isKeyPressed(unsigned short linux_keycode) const {
 
 bool DirectKeyboard::shouldQuit() {
   char c;
-  return (read(STDIN_FILENO, &c, 1) > 0 &&  c == 27);
+  return (read(STDIN_FILENO, &c, 1) > 0 &&  (c == 't' || c == 'T'));
 }

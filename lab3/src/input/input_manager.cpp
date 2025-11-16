@@ -19,13 +19,24 @@ void InputManager::updateInput() {
 
 bool InputManager::checkForQuit() {
   if (this->inputMethod == DIRECT_KEYBOARD) {
-    for(auto input : this->inputs) {
+    for (auto input : this->inputs) {
       if (input.name == InputAction::QUIT && input.isActive) {
         return true;
       }
     }
-    if(this->directKeyboard.shouldQuit()) {
+    if (this->directKeyboard.shouldQuit()) {
       return true;
+    }
+  }
+  return false;
+}
+
+bool InputManager::checkForPauseAndResume() {
+  if (this->inputMethod == DIRECT_KEYBOARD) {
+    for (auto input : this->inputs) {
+      if (input.name == InputAction::PAUSE && input.isActive) {
+        return true;
+      }
     }
   }
   return false;

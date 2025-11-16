@@ -11,7 +11,10 @@ typedef enum InputAction {
   TURN_LEFT,
   TURN_RIGHT,
   TURN_FASTER,
-  QUIT
+  PAUSE,
+  RESUME,
+  QUIT,
+  EMERGENCY_QUIT
 } InputAction;
 
 class Input {
@@ -38,13 +41,16 @@ public:
       inputs.push_back(Input(InputAction::MOVE_BACKWARD, KEY_S));
       inputs.push_back(Input(InputAction::TURN_LEFT, KEY_A));
       inputs.push_back(Input(InputAction::TURN_RIGHT, KEY_D));
-      inputs.push_back(Input(InputAction::QUIT, KEY_ESC));
+      inputs.push_back(Input(InputAction::PAUSE, KEY_ESC));
+      inputs.push_back(Input(InputAction::QUIT, KEY_T));
     }
   }
 
   ~InputManager() {}
 
   bool checkForQuit();
+
+  bool checkForPauseAndResume();
 
   std::vector<Input> getInput();
 

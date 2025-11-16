@@ -2,12 +2,17 @@
 
 #include <string>
 #include <sys/ioctl.h>
-#include <unistd.h> 
 #include <unistd.h>
 #include <utility>
 #include <vector>
 
 #include "env_renderer.h"
+
+typedef struct UIwindow {
+  int width;
+  int height;
+  std::string message;
+} UIwindow;
 
 class TerminalDrawer {
 private:
@@ -19,8 +24,7 @@ private:
   int gradientSize;
   int getColorPair(short R, short G, short B);
 
-  
-  public:
+public:
   TerminalDrawer(int width, int height, int delay);
   ~TerminalDrawer();
   int getWidth();
@@ -28,8 +32,8 @@ private:
   void SetGradient(std::string gradient);
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
-  void drawWithUI(Frame frame, float elapsed, int UIheight, int playerHealth);
-  //void ncursesDraw(Frame frame, float elapsed);
+  void drawWithUI(Frame frame, float elapsed, UIwindow ui);
+  // void ncursesDraw(Frame frame, float elapsed);
   void output(std::vector<std::string> frame, float elapsed);
 
   static void getTerminalSize(int &width, int &height);
