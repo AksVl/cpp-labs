@@ -9,6 +9,9 @@
 #include <iostream>
 #include <vector>
 
+#define PAUSE_MSG
+#define RESUMING_MSG
+
 using namespace std;
 
 int main() {
@@ -24,6 +27,7 @@ int main() {
   // `.-':_,^=;><+!rc*/z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@";
   // string gradient = " .,:;xX&@";
   drawer.SetGradient(gradient);
+  drawer.SetUIColor({255, 255, 255});
 
   // load map
   FILE *map_file = fopen("./mapfile.txt", "r");
@@ -34,8 +38,8 @@ int main() {
                        map.getWallColor(), map.getBoundaryColor());
 
   float moveSpeed = 4.0f;
-  float rotationSpeed = 0.85f;
-  float rotationSpeedMultiplier = 3.0f;
+  float rotationSpeed = 2.0f;
+  float rotationSpeedMultiplier = 0.3f;
   Player player(map.getInitPlayerX(), map.getInitPlayerY(),
                 map.getInitPlayerAngle(), moveSpeed, rotationSpeed,
                 rotationSpeedMultiplier);

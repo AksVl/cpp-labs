@@ -31,6 +31,8 @@ void TerminalDrawer::SetGradient(std::string gradient) {
   this->gradientSize = gradient.size();
 }
 
+void TerminalDrawer::SetUIColor(Color color) { this->uiColor = color; }
+
 void TerminalDrawer::draw(std::vector<std::vector<double>> shade_matrix,
                           float elapsed) {
   std::vector<std::string> frame;
@@ -141,8 +143,11 @@ void TerminalDrawer::drawWithUI(Frame frame, float elapsed, UIwindow ui) {
   //   std::cout << "\033[38;2;0;0;0m";
   //   std::cout << std::string(width, ' ');
   // }
-  //std::cout << "\033[0m";
-  std::cout << "\033[38;0;0;0;m";
+  // std::cout << "\033[0m";
+  short uiR = this->uiColor.R;
+  short uiG = this->uiColor.G;
+  short uiB = this->uiColor.B;
+  std::cout << "\033[38;2;" << uiR << ";" << uiG << ";" << uiB << "m";
   std::cout << ui.message;
   std::cout << "\033[?25l";
   std::cout.flush();

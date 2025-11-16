@@ -22,7 +22,8 @@ private:
   int delay;
   std::string gradient;
   int gradientSize;
-  int getColorPair(short R, short G, short B);
+  Color uiColor;
+  //int getColorPair(short R, short G, short B);
 
 public:
   TerminalDrawer(int width, int height, int delay);
@@ -30,6 +31,7 @@ public:
   int getWidth();
   int getHeight();
   void SetGradient(std::string gradient);
+  void SetUIColor(Color color);
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
   void drawWithUI(Frame frame, float elapsed, UIwindow ui);

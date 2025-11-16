@@ -10,7 +10,7 @@ typedef enum InputAction {
   MOVE_BACKWARD,
   TURN_LEFT,
   TURN_RIGHT,
-  TURN_FASTER,
+  TURN_SLOWER,
   PAUSE,
   RESUME,
   QUIT,
@@ -36,7 +36,7 @@ public:
     if (this->directKeyboard.isAvailable()) {
       this->inputMethod = DIRECT_KEYBOARD;
       // all inputs
-      inputs.push_back(Input(InputAction::TURN_FASTER, KEY_LEFTSHIFT));
+      inputs.push_back(Input(InputAction::TURN_SLOWER, KEY_LEFTSHIFT));
       inputs.push_back(Input(InputAction::MOVE_FORWARD, KEY_W));
       inputs.push_back(Input(InputAction::MOVE_BACKWARD, KEY_S));
       inputs.push_back(Input(InputAction::TURN_LEFT, KEY_A));

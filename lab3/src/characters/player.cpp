@@ -20,7 +20,7 @@ void Player::reactOnInput(std::vector<Input> inputs, std::string map,
       float newY = this->y;
 
       switch (input.name) {
-      case TURN_FASTER:
+      case TURN_SLOWER:
         isRotationSpeedMultiplied = true;
       case MOVE_FORWARD:
         newX = this->x + sinf(this->angle) * currentMoveSpeed;
