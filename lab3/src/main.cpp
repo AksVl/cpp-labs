@@ -69,11 +69,12 @@ int main() {
   Player player(map.getInitPlayerX(), map.getInitPlayerY(),
                 map.getInitPlayerAngle());
 
-  float enemyMoveSpeed = 5.0f;
-  Enemy enemy(9.0f, 15.0f, 0.0f, enemyMoveSpeed);
+  Enemy enemy(9.0f, 15.0f, 0.0f);
+  Enemy enemy2(6.0f, 27.0f, 0.0f);
 
   vector<Enemy> enemies;
   enemies.push_back(enemy);
+  enemies.push_back(enemy2);
 
   InputManager inputManager;
 
@@ -96,13 +97,11 @@ int main() {
     // Frame frameMatrix = renderer.render(
     //     map.getMap(), map.getMapWidth(), map.getMapHeight(), player.getX(),
     //     player.getY(), player.getAngle(), enemies);
-    Frame frameMatrix = renderer.renderAll(map.getMap(), map.getMapWidth(),
-                                          map.getMapHeight(), player.getX(),
-                                          player.getY(), player.getAngle(),
-                                          enemies);
+    Frame frameMatrix = renderer.renderAll(
+        map.getMap(), map.getMapWidth(), map.getMapHeight(), player.getX(),
+        player.getY(), player.getAngle(), enemies);
     UIwindow ui;
 
-    // input
     if (!paused) {
       player.updateState(inputManager.getInput(), map.getMap(),
                          map.getMapWidth(), map.getMapHeight(), elapsedSec);

@@ -46,16 +46,8 @@ public:
                      const int mapHeight, const float playerX,
                      const float playerY, const float playerAngle);
 
-  Frame render(const std::string &map, const int mapWidth, const int mapHeight,
-               const float playerX, const float playerY,
-               const float playerAngle, std::vector<Enemy> enemies);
-
-  void renderEnemies(const std::string &map, const int mapWidth,
-                     const int mapHeight, Frame &frame,
-                     const std::vector<Enemy> &enemies, float playerX,
-                     float playerY, float playerAngle);
-
   Frame renderAll(const std::string &map, const int mapWidth,
                   const int mapHeight, const float playerX, const float playerY,
                   const float playerAngle, const std::vector<Enemy> &enemies);
+
 };

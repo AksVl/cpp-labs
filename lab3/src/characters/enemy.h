@@ -2,18 +2,26 @@
 
 #define ENEMY_HEALTH 50
 #define ENEMY_RADIUS 0.24f
-#define ENEMY_HEIGHT 4.0f
+#define ENEMY_MOVE_SPEED 5.0f
 
 class Enemy {
 public:
-  Enemy(float x, float y, float angle, float moveSpeed) {
+  Enemy(float x, float y, float angle) {
     this->x = x;
     this->y = y;
     this->radius = ENEMY_RADIUS;
-    this->height = ENEMY_HEIGHT;
+    this->angle = angle;
+    this->moveSpeed = ENEMY_MOVE_SPEED;
+    this->health = ENEMY_HEALTH;
+  }
+
+  Enemy(float x, float y, float radius, float angle, float moveSpeed, float health) {
+    this->x = x;
+    this->y = y;
+    this->radius = radius;
     this->angle = angle;
     this->moveSpeed = moveSpeed;
-    this->health = ENEMY_HEALTH;
+    this->health = health;
   }
 
   ~Enemy() {}
@@ -21,14 +29,12 @@ public:
   float getX() const { return x; }
   float getY() const { return y; }
   float getRadius() const { return radius; }
-  float getHeight() const { return height; }
   int getHealth() const { return health; }
 
 private:
   float x;
   float y;
   float radius;
-  float height;
   float angle;
   float moveSpeed;
   int health;
