@@ -33,3 +33,7 @@ height:30
 wallColor: 200 200 0
 boundaryColor: 200 200 200
 playerInits: 8.0 8.0 0.0
+enemiesCount: 2
+8.0 16.0
+6.0 27.0
+endPoint: 9.0 27.0

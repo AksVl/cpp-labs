@@ -25,4 +25,17 @@ void Map::loadMapFromFile(FILE *map_file) {
   fgets(line, sizeof(line), map_file);
   sscanf(line, "playerInits: %f %f %f", &(this->initPlayerX),
          &(this->initPlayerY), &(this->initPlayerAngle));
+  int enemiesCount;
+  fgets(line, sizeof(line), map_file);
+  sscanf(line, "enemiesCount: %d", &enemiesCount);
+  for (int i = 0; i < enemiesCount; i++) {
+    fgets(line, sizeof(line), map_file);
+    float x, y;
+    sscanf(line, "%f %f", &x, &y);
+    this->enemies.push_back({x, y});
+  }
+  float x, y;
+  fgets(line, sizeof(line), map_file);
+  sscanf(line, "endPoint: %f %f", &x, &y);
+  this->endPoint = EndPoint(x, y);
 }

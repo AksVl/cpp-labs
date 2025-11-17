@@ -312,8 +312,7 @@ Frame EnvRenderer::renderEnvDDA(const std::string &map, const int mapWidth,
 Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
                              const int mapHeight, const float playerX,
                              const float playerY, const float playerAngle,
-                             const std::vector<Enemy> &enemies,
-                             EndPoint &endPoint) {
+                             std::vector<Enemy> &enemies, EndPoint endPoint) {
   vector<vector<double>> valueMatrix(this->screenHeight,
                                      vector<double>(this->screenWidth, 0.0));
   vector<vector<short>> redMatrix(this->screenHeight,
@@ -415,15 +414,15 @@ Frame EnvRenderer::renderAll(const std::string &map, const int mapWidth,
       }
 
       // Check for endpoint hits
-      float dx = endPoint.getX() - currentRayX;
-      float dy = endPoint.getY() - currentRayY;
+      float dx = (endPoint).getX() - currentRayX;
+      float dy = (endPoint).getY() - currentRayY;
       float distanceToEndPoint = sqrt(dx * dx + dy * dy);
 
-      float ddx = endPoint.getX() - playerX;
-      float ddy = endPoint.getY() - playerY;
+      float ddx = (endPoint).getX() - playerX;
+      float ddy = (endPoint).getY() - playerY;
       float actualDistanceToEndPoint = sqrt(ddx * ddx + ddy * ddy);
 
-      if (distanceToEndPoint < endPoint.getRadius() &&
+      if (distanceToEndPoint < (endPoint).getRadius() &&
           currentRayDist < hitDistance) {
         hitEndPoint = true;
         hitDistance = actualDistanceToEndPoint;
