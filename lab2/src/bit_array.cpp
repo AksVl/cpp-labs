@@ -1,11 +1,10 @@
 #include "bit_array.h"
-#include <algorithm>
 #include <stdexcept>
 
 BitArray::BitArray() {
-    this->chunk_num = 0;
-    this->bits_num = 0;
-    this->data = nullptr;
+  this->chunk_num = 0;
+  this->bits_num = 0;
+  this->data = nullptr;
 }
 
 BitArray::BitArray(int num_bits, unsigned long value) {
@@ -287,10 +286,9 @@ BitArray &BitArray::operator<<=(int n) {
   if (n < 0) {
     throw std::invalid_argument("negative bits to shift");
   }
-  if (n == 0)
+  if (n == 0) {
     return *this;
-
-  // If shifting more than available bits, just zero everything
+  }
   if (n >= bits_num) {
     reset();
     return *this;
@@ -298,20 +296,14 @@ BitArray &BitArray::operator<<=(int n) {
 
   int chunk_shifts = n / CHUNK_SIZE;
   int bit_shifts = n % CHUNK_SIZE;
-
-  // Handle chunk shifts first
   if (chunk_shifts > 0) {
-    // Shift whole chunks
     for (int i = chunk_num - 1; i >= chunk_shifts; i--) {
       data[i] = data[i - chunk_shifts];
     }
-    // Zero out the chunks that were shifted from
     for (int i = 0; i < chunk_shifts && i < chunk_num; i++) {
       data[i] = 0;
     }
   }
-
-  // Handle bit shifts
   if (bit_shifts > 0) {
     for (int i = chunk_num - 1; i > 0; i--) {
       data[i] =
@@ -319,8 +311,6 @@ BitArray &BitArray::operator<<=(int n) {
     }
     data[0] <<= bit_shifts;
   }
-
-  // Clear unused bits in the last chunk
   if (chunk_num > 0) {
     int bits_in_last_chunk = bits_num % CHUNK_SIZE;
     if (bits_in_last_chunk == 0) {
@@ -339,34 +329,27 @@ BitArray &BitArray::operator>>=(int n) {
   }
   if (n == 0)
     return *this;
-  // If shifting more than available bits, just zero everything
   if (n >= bits_num) {
     reset();
     return *this;
   }
   int chunk_shifts = n / CHUNK_SIZE;
   int bit_shifts = n % CHUNK_SIZE;
-  // Handle chunk shifts first
   if (chunk_shifts > 0) {
-    // Shift whole chunks
     for (int i = 0; i < chunk_num - chunk_shifts; i++) {
       data[i] = data[i + chunk_shifts];
     }
-    // Zero out the chunks that were shifted from
     for (int i = chunk_num - chunk_shifts; i < chunk_num; i++) {
       data[i] = 0;
     }
   }
-  // Handle bit shifts
   if (bit_shifts > 0) {
     for (int i = 0; i < chunk_num - 1; i++) {
       data[i] =
           (data[i] >> bit_shifts) | (data[i + 1] << (CHUNK_SIZE - bit_shifts));
     }
-    // For the last chunk, just shift right (no carry from right)
     data[chunk_num - 1] >>= bit_shifts;
   }
-  // Clear unused bits in the last chunk
   if (chunk_num > 0) {
     int bits_in_last_chunk = bits_num % CHUNK_SIZE;
     if (bits_in_last_chunk == 0) {
