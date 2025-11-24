@@ -1,4 +1,7 @@
-class BitArray{
+#include <cstdint>
+#include <string>
+
+class BitArray {
 
 private:
   const int CHUNK_SIZE = 32;
@@ -11,13 +14,26 @@ public:
   BitArray();
   ~BitArray();
 
+  class BitAccess {
+  private:
+    uint32_t &byte;
+    size_t bit_in_byte;
+    BitAccess &operator=(bool value);
+    operator bool() const;
+
+  public:
+    BitAccess::BitAccess(uint32_t &byte, size_t bit_in_byte);
+  };
+
+  BitAccess operator[](int bit);
+
   // Construct an array of num_bits bits.
   // The lowest sizeof(unsigned long)*8 bits can be initialized from 'value'.
   explicit BitArray(int num_bits, unsigned long value = 0);
   BitArray(const BitArray &b);
 
   // Swap contents with another BitArray. No-throw guarantee.
-  void swap(BitArray & b);
+  void swap(BitArray &b);
 
   BitArray &operator=(const BitArray &b);
 
@@ -37,8 +53,8 @@ public:
   BitArray &operator^=(const BitArray &b);
 
   // Logical shifts with zero fill.
-  // Shift left: towards higher indices. Shift right: towards lower indices.
-  BitArray &operator<<=(int n);
+  // Shift left: towards higher indices. Shift right: towards lower
+  indices.BitArray &operator<<=(int n);
   BitArray &operator>>=(int n);
   BitArray operator<<(int n) const;
   BitArray operator>>(int n) const;
@@ -48,8 +64,8 @@ public:
   // Set all bits to 1 (true).
   BitArray &set();
 
-  // Reset bit at index n to 0 (false). Throws std::out_of_range on bad index.
-  BitArray &reset(int n);
+  // Reset bit at index n to 0 (false). Throws std::out_of_range on bad
+  index.BitArray &reset(int n);
   // Set all bits to 0 (false).
   BitArray &reset();
 
@@ -64,8 +80,8 @@ public:
   // Count number of 1-bits. Returns 0..size().
   int count() const;
 
-  // Read-only access to bit at index i. Throws std::out_of_range on bad index.
-  bool operator[](int i) const;
+  // Read-only access to bit at index i. Throws std::out_of_range on bad
+  index.bool operator[](int i) const;
 
   // Number of bits currently stored.
   int size() const;
@@ -73,7 +89,7 @@ public:
   // True if size()==0.
   bool empty() const;
 
-  // Return string representation: MSB (index size()-1) first, LSB (index 0)
+  // Return string representation: MSB (index size()-1) first, LSB (index
   // last.
   std::string to_string() const;
 };
