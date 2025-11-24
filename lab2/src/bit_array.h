@@ -5,7 +5,6 @@ class BitArray {
 
 private:
   const int CHUNK_SIZE = 32;
-  const int BYTE_SIZE = 8;
   uint32_t *data;
   int bits_num;
   int chunk_num;
