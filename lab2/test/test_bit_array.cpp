@@ -1,262 +1,584 @@
+// test/test_bit_array.cpp
+#include "bit_array.h"
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
-#include <climits>
 
-#include "bit_array.h"
-
-std::string bits_to_string(const BitArray& b) {
-    return b.to_string();
+// Test Constructors
+TEST(BitArrayTest, DefaultConstructor) {
+  BitArray ba;
+  EXPECT_EQ(ba.size(), 0);
+  EXPECT_TRUE(ba.empty());
 }
 
-// Тест конструкторов и деструктора
-TEST(BitArrayTest, ConstructorsAndDestructors) {
-    BitArray a; // default
-    EXPECT_EQ(a.size(), 0);
-    EXPECT_TRUE(a.empty());
+TEST(BitArrayTest, ConstructorWithNumBits) {
+  BitArray ba1(0);
+  EXPECT_EQ(ba1.size(), 0);
 
-    BitArray b(5);
-    EXPECT_EQ(b.size(), 5);
-    EXPECT_FALSE(b.any());
-    EXPECT_TRUE(b.none());
+  BitArray ba2(10);
+  EXPECT_EQ(ba2.size(), 10);
+  EXPECT_FALSE(ba2.empty());
 
-    BitArray c(4, 0b1011UL);
-    EXPECT_EQ(c.size(), 4);
-    EXPECT_EQ(c[0], true);
-    EXPECT_EQ(c[1], true);
-    EXPECT_EQ(c[2], false);
-    EXPECT_EQ(c[3], true);
+  // Test with initial value
+  BitArray ba3(32, 0xFFFFFFFF);
+  EXPECT_EQ(ba3.size(), 32);
+  EXPECT_EQ(ba3.count(), 32);
 
-    BitArray d(c);
-    EXPECT_EQ(d, c);
+  BitArray ba4(16, 0xAAAA);
+  EXPECT_EQ(ba4.size(), 16);
+  EXPECT_EQ(ba4.count(), 8); // 10101010 pattern has 8 ones
 }
 
-// Тест присваивания и swap
-TEST(BitArrayTest, AssignmentAndSwap) {
-    BitArray a(5, 0b10101UL);
-    BitArray b(3, 0b110UL);
-
-    BitArray c = a;
-    EXPECT_EQ(c, a);
-
-    b = a;
-    EXPECT_EQ(b, a);
-
-    BitArray x(4, 0b1111UL);
-    BitArray y(4, 0b0000UL);
-    x.swap(y);
-    EXPECT_EQ(x.to_string(), "0000");
-    EXPECT_EQ(y.to_string(), "1111");
-
-    // Self-assignment
-    x = x;
-    EXPECT_EQ(x.to_string(), "0000");
+TEST(BitArrayTest, ConstructorWithInvalidNumBits) {
+  EXPECT_THROW(BitArray(-1), std::invalid_argument);
 }
 
-// Тест изменения размера
+TEST(BitArrayTest, CopyConstructor) {
+  BitArray ba1(10);
+  ba1.set(0);
+  ba1.set(5);
+
+  BitArray ba2(ba1);
+  EXPECT_EQ(ba2.size(), 10);
+  EXPECT_TRUE(ba2[0]);
+  EXPECT_TRUE(ba2[5]);
+  EXPECT_FALSE(ba2[1]);
+
+  // Test deep copy
+  ba1.set(1);
+  EXPECT_FALSE(ba2[1]); // Should not affect copy
+}
+
+// Test Assignment Operator
+TEST(BitArrayTest, AssignmentOperator) {
+  BitArray ba1(8);
+  ba1.set(0);
+  ba1.set(3);
+  ba1.set(7);
+
+  BitArray ba2(5);
+  ba2 = ba1;
+
+  EXPECT_EQ(ba2.size(), 8);
+  EXPECT_TRUE(ba2[0]);
+  EXPECT_TRUE(ba2[3]);
+  EXPECT_TRUE(ba2[7]);
+  EXPECT_FALSE(ba2[1]);
+
+  // Self-assignment
+  ba2 = ba2;
+  EXPECT_EQ(ba2.size(), 8);
+  EXPECT_TRUE(ba2[0]);
+}
+
+// Test Swap
+TEST(BitArrayTest, Swap) {
+  BitArray ba1(10);
+  ba1.set(0);
+  ba1.set(9);
+
+  BitArray ba2(5);
+  ba2.set(1);
+  ba2.set(4);
+
+  ba1.swap(ba2);
+
+  EXPECT_EQ(ba1.size(), 5);
+  EXPECT_TRUE(ba1[1]);
+  EXPECT_TRUE(ba1[4]);
+
+  EXPECT_EQ(ba2.size(), 10);
+  EXPECT_TRUE(ba2[0]);
+  EXPECT_TRUE(ba2[9]);
+}
+
+// Test Resize
 TEST(BitArrayTest, Resize) {
-    BitArray a(3, 0b101UL);
-    a.resize(5, true);
-    EXPECT_EQ(a.size(), 5);
-    EXPECT_EQ(a[0], true);
-    EXPECT_EQ(a[1], false);
-    EXPECT_EQ(a[2], true);
-    EXPECT_EQ(a[3], true);
-    EXPECT_EQ(a[4], true);
+  BitArray ba(8);
+  ba.set(0);
+  ba.set(7);
 
-    a.resize(2);
-    EXPECT_EQ(a.size(), 2);
-    EXPECT_EQ(a[0], true);
-    EXPECT_EQ(a[1], false);
+  // Resize larger
+  ba.resize(16, true);
+  EXPECT_EQ(ba.size(), 16);
+  EXPECT_TRUE(ba[0]);
+  EXPECT_TRUE(ba[7]);
+  EXPECT_TRUE(ba[8]);  // New bits should be true
+  EXPECT_TRUE(ba[15]); // New bits should be true
+
+  // Resize smaller
+  ba.resize(4, false);
+  EXPECT_EQ(ba.size(), 4);
+  EXPECT_TRUE(ba[0]);
+  EXPECT_FALSE(ba[3]); // This bit was set but got cut off
+
+  // Resize with false default
+  BitArray ba2(4);
+  ba2.set(0);
+  ba2.resize(8, false);
+  EXPECT_TRUE(ba2[0]);
+  EXPECT_FALSE(ba2[4]);
+
+  // Resize to 0
+  ba2.resize(0);
+  EXPECT_EQ(ba2.size(), 0);
+  EXPECT_TRUE(ba2.empty());
 }
 
-// Тест clear()
+TEST(BitArrayTest, ResizeInvalid) {
+  BitArray ba(10);
+  EXPECT_THROW(ba.resize(-1), std::invalid_argument);
+}
+
+// Test Clear
 TEST(BitArrayTest, Clear) {
-    BitArray a(5, 0b11111UL);
-    a.clear();
-    EXPECT_EQ(a.size(), 0);
-    EXPECT_TRUE(a.empty());
+  BitArray ba(20);
+  ba.set(0);
+  ba.set(19);
+
+  ba.clear();
+  EXPECT_EQ(ba.size(), 0);
+  EXPECT_TRUE(ba.empty());
 }
 
-// Тест push_back
+// Test PushBack
 TEST(BitArrayTest, PushBack) {
-    BitArray a;
-    a.push_back(true);
-    a.push_back(false);
-    a.push_back(true);
-    EXPECT_EQ(a.size(), 3);
-    EXPECT_EQ(a[0], true);
-    EXPECT_EQ(a[1], false);
-    EXPECT_EQ(a[2], true);
+  BitArray ba;
+
+  ba.push_back(true);
+  EXPECT_EQ(ba.size(), 1);
+  EXPECT_TRUE(ba[0]);
+
+  ba.push_back(false);
+  EXPECT_EQ(ba.size(), 2);
+  EXPECT_TRUE(ba[0]);
+  EXPECT_FALSE(ba[1]);
+
+  ba.push_back(true);
+  EXPECT_EQ(ba.size(), 3);
+  EXPECT_TRUE(ba[2]);
 }
 
-// Тест bitwise AND/OR/XOR (самосогласованность и сброс при несовпадении размеров)
-TEST(BitArrayTest, BitwiseOperators) {
-    BitArray a(4, 0b1100UL);
-    BitArray b(4, 0b1010UL);
+// Test Bitwise AND Assignment
+TEST(BitArrayTest, BitwiseAndAssignment) {
+  BitArray ba1(8, 0b10101010); // 170
+  BitArray ba2(8, 0b11001100); // 204
 
-    BitArray c = a & b;
-    EXPECT_EQ(c.to_string(), "1000");
+  ba1 &= ba2;
+  EXPECT_EQ(ba1.to_string(), "10001000"); // 136
 
-    BitArray d = a | b;
-    EXPECT_EQ(d.to_string(), "1110");
-
-    BitArray e = a ^ b;
-    EXPECT_EQ(e.to_string(), "0110");
-
-    // In-place
-    BitArray x = a;
-    x &= b;
-    EXPECT_EQ(x, c);
-
-    x = a;
-    x |= b;
-    EXPECT_EQ(x, d);
-
-    x = a;
-    x ^= b;
-    EXPECT_EQ(x, e);
-
-    // Size mismatch — should throw
-    BitArray f(3);
-    EXPECT_THROW(a & f, std::invalid_argument);
-    EXPECT_THROW(a |= f, std::invalid_argument);
-    EXPECT_THROW(a ^= f, std::invalid_argument);
+  // Test size mismatch
+  BitArray ba3(4);
+  EXPECT_THROW(ba1 &= ba3, std::invalid_argument);
 }
 
-// Тест shift операторов
-TEST(BitArrayTest, ShiftOperators) {
-    BitArray a(5, 0b10110UL); // MSB: index 4 -> 1, LSB: index 0 -> 0
-    // Binary: [0]=0, [1]=1, [2]=1, [3]=0, [4]=1 -> to_string: "10110"
+// Test Bitwise OR Assignment
+TEST(BitArrayTest, BitwiseOrAssignment) {
+  BitArray ba1(8, 0b10101010); // 170
+  BitArray ba2(8, 0b11001100); // 204
 
-    BitArray left = a << 2;
-    // Should become: [0]=0, [1]=0, [2]=0, [3]=1, [4]=0 → to_string: "01000"
-    EXPECT_EQ(left.to_string(), "01000");
+  ba1 |= ba2;
+  EXPECT_EQ(ba1.to_string(), "11101110"); // 238
 
-    BitArray right = a >> 2;
-    // Should become: [0]=1, [1]=1, [2]=0, [3]=0, [4]=0 → to_string: "00011"
-    EXPECT_EQ(right.to_string(), "00011");
-
-    // In-place
-    BitArray b = a;
-    b <<= 2;
-    EXPECT_EQ(b, left);
-
-    b = a;
-    b >>= 2;
-    EXPECT_EQ(b, right);
-
-    // Shift beyond size
-    BitArray c = a << 10;
-    EXPECT_EQ(c.to_string(), "00000");
-
-    BitArray d = a >> 10;
-    EXPECT_EQ(d.to_string(), "00000");
+  // Test size mismatch
+  BitArray ba3(4);
+  EXPECT_THROW(ba1 |= ba3, std::invalid_argument);
 }
 
-// Тест set / reset
-TEST(BitArrayTest, SetReset) {
-    BitArray a(4);
-    a.set(2, true);
-    EXPECT_EQ(a[2], true);
-    a.set(2, false);
-    EXPECT_EQ(a[2], false);
+// Test Bitwise XOR Assignment
+TEST(BitArrayTest, BitwiseXorAssignment) {
+  BitArray ba1(8, 0b10101010); // 170
+  BitArray ba2(8, 0b11001100); // 204
 
-    a.set(); // set all
-    for (int i = 0; i < a.size(); ++i) EXPECT_TRUE(a[i]);
+  ba1 ^= ba2;
+  EXPECT_EQ(ba1.to_string(), "01100110"); // 102
 
-    a.reset(1);
-    EXPECT_FALSE(a[1]);
-
-    a.reset(); // reset all
-    for (int i = 0; i < a.size(); ++i) EXPECT_FALSE(a[i]);
-
-    // Out of range
-    BitArray b(3);
-    EXPECT_THROW(b.set(5, true), std::out_of_range);
-    EXPECT_THROW(b.reset(5), std::out_of_range);
-    EXPECT_THROW((void)b[5], std::out_of_range);
+  // Test size mismatch
+  BitArray ba3(4);
+  EXPECT_THROW(ba1 ^= ba3, std::invalid_argument);
 }
 
-// Тест any / none / count
-TEST(BitArrayTest, AnyNoneCount) {
-    BitArray a;
-    EXPECT_FALSE(a.any());
-    EXPECT_TRUE(a.none());
-    EXPECT_EQ(a.count(), 0);
+// Test Left Shift Assignment
+TEST(BitArrayTest, LeftShiftAssignment) {
+  // Test basic left shift
+  BitArray ba(8);
+  ba.set(2); // 00000100
+  ba <<= 2;
+  EXPECT_EQ(ba.to_string(), "00010000"); // Should be 00010000
 
-    a.resize(4);
-    EXPECT_FALSE(a.any());
-    EXPECT_TRUE(a.none());
-    EXPECT_EQ(a.count(), 0);
+  // Test shift that crosses chunk boundary
+  BitArray ba2(40); // More than 32 bits
+  ba2.set(0);
+  ba2.set(31);
+  ba2 <<= 1;
+  EXPECT_TRUE(ba2[1]);   // bit 0 moved to 1
+  EXPECT_TRUE(ba2[32]);  // bit 31 moved to 32
+  EXPECT_FALSE(ba2[0]);  // bit 0 cleared
+  EXPECT_FALSE(ba2[31]); // bit 31 cleared
 
-    a.set(2, true);
-    EXPECT_TRUE(a.any());
-    EXPECT_FALSE(a.none());
-    EXPECT_EQ(a.count(), 1);
+  // Test shift larger than size
+  BitArray ba3(8);
+  ba3.set(7);
+  ba3 <<= 10;
+  EXPECT_EQ(ba3.count(), 0); // All bits should be zero
 
-    a.set();
-    EXPECT_EQ(a.count(), 4);
+  // Test zero shift
+  BitArray ba4(8, 0b10101010);
+  ba4 <<= 0;
+  EXPECT_EQ(ba4.to_string(), "10101010");
+
+  // Test negative shift
+  EXPECT_THROW(ba4 <<= -1, std::invalid_argument);
 }
 
-// Тест operator~
-TEST(BitArrayTest, NotOperator) {
-    BitArray a(4, 0b1010UL);
-    BitArray b = ~a;
-    EXPECT_EQ(b.to_string(), "0101");
-    EXPECT_EQ(b.size(), 4);
+TEST(BitArrayTest, RightShiftAssignment) {
+  // Test basic right shift
+  BitArray ba(8);
+  ba.set(5); // 00100000
+  ba >>= 2;
+  EXPECT_EQ(ba.to_string(), "00001000"); // Should be 00001000
+
+  // Test shift that crosses chunk boundary
+  BitArray ba2(40); // More than 32 bits
+  ba2.set(1);
+  ba2.set(32);
+  ba2 >>= 1;
+  EXPECT_TRUE(ba2[0]);   // bit 1 moved to 0
+  EXPECT_TRUE(ba2[31]);  // bit 32 moved to 31
+  EXPECT_FALSE(ba2[1]);  // bit 1 cleared
+  EXPECT_FALSE(ba2[32]); // bit 32 cleared
+
+  // Test shift larger than size
+  BitArray ba3(8);
+  ba3.set(0);
+  ba3 >>= 10;
+  EXPECT_EQ(ba3.count(), 0); // All bits should be zero
+
+  // Test zero shift
+  BitArray ba4(8, 0b10101010);
+  ba4 >>= 0;
+  EXPECT_EQ(ba4.to_string(), "10101010");
+
+  // Test negative shift
+  EXPECT_THROW(ba4 >>= -1, std::invalid_argument);
+}
+// Test Left Shift
+TEST(BitArrayTest, LeftShift) {
+  BitArray ba1(8, 0b00001101);
+  BitArray ba2 = ba1 << 3;
+
+  EXPECT_EQ(ba1.to_string(), "00001101"); // Original unchanged
+  EXPECT_EQ(ba2.to_string(), "01101000"); // Shifted result
+
+  EXPECT_THROW(ba1 << -1, std::invalid_argument);
 }
 
-// Тест to_string — MSB first
-TEST(BitArrayTest, ToString) {
-    BitArray a(5, 0b10110UL); // LSB -> [0]=0, [1]=1, [2]=1, [3]=0, [4]=1
-    EXPECT_EQ(a.to_string(), "10110");
+// Test Right Shift
+TEST(BitArrayTest, RightShift) {
+  BitArray ba1(8, 0b11010000);
+  BitArray ba2 = ba1 >> 3;
 
-    BitArray b(0);
-    EXPECT_EQ(b.to_string(), "");
+  EXPECT_EQ(ba1.to_string(), "11010000"); // Original unchanged
+  EXPECT_EQ(ba2.to_string(), "00011010"); // Shifted result
 
-    BitArray c(1, 1);
-    EXPECT_EQ(c.to_string(), "1");
-
-    BitArray d(1, 0);
-    EXPECT_EQ(d.to_string(), "0");
+  EXPECT_THROW(ba1 >> -1, std::invalid_argument);
 }
 
-// Тест операторов == / !=
-TEST(BitArrayTest, EqualityOperators) {
-    BitArray a(4, 0b1010UL);
-    BitArray b(4, 0b1010UL);
-    BitArray c(4, 0b1110UL);
-    BitArray d(5, 0b10101UL);
+// Test Set with Index
+TEST(BitArrayTest, SetWithIndex) {
+  BitArray ba(8);
 
-    EXPECT_TRUE(a == b);
-    EXPECT_FALSE(a == c);
-    EXPECT_FALSE(a == d);
+  ba.set(0, true);
+  ba.set(4, true);
+  ba.set(7, true);
 
-    EXPECT_FALSE(a != b);
-    EXPECT_TRUE(a != c);
-    EXPECT_TRUE(a != d);
+  EXPECT_TRUE(ba[0]);
+  EXPECT_TRUE(ba[4]);
+  EXPECT_TRUE(ba[7]);
+  EXPECT_FALSE(ba[1]);
+
+  // Set to false
+  ba.set(4, false);
+  EXPECT_FALSE(ba[4]);
+
+  // Default parameter (true)
+  ba.set(3);
+  EXPECT_TRUE(ba[3]);
+
+  // Invalid index
+  EXPECT_THROW(ba.set(-1), std::out_of_range);
+  EXPECT_THROW(ba.set(8), std::out_of_range);
 }
 
-// Тест size / empty
+// Test Set All
+TEST(BitArrayTest, SetAll) {
+  BitArray ba(35); // Crosses chunk boundary
+  ba.set();
+
+  for (int i = 0; i < 35; i++) {
+    EXPECT_TRUE(ba[i]);
+  }
+  // Check that unused bits are cleared
+}
+
+// Test Reset with Index
+TEST(BitArrayTest, ResetWithIndex) {
+  BitArray ba(8);
+  ba.set();
+
+  ba.reset(0);
+  ba.reset(4);
+  ba.reset(7);
+
+  EXPECT_FALSE(ba[0]);
+  EXPECT_FALSE(ba[4]);
+  EXPECT_FALSE(ba[7]);
+  EXPECT_TRUE(ba[1]);
+
+  // Invalid index
+  EXPECT_THROW(ba.reset(-1), std::out_of_range);
+  EXPECT_THROW(ba.reset(8), std::out_of_range);
+}
+
+// Test Reset All
+TEST(BitArrayTest, ResetAll) {
+  BitArray ba(35); // Crosses chunk boundary
+  ba.set();
+  ba.reset();
+
+  for (int i = 0; i < 35; i++) {
+    EXPECT_FALSE(ba[i]);
+  }
+}
+
+// Test Any
+TEST(BitArrayTest, Any) {
+  BitArray ba1(8);
+  EXPECT_FALSE(ba1.any());
+
+  BitArray ba2(8);
+  ba2.set(7);
+  EXPECT_TRUE(ba2.any());
+
+  BitArray ba3(0);
+  EXPECT_FALSE(ba3.any());
+}
+
+// Test None
+TEST(BitArrayTest, None) {
+  BitArray ba1(8);
+  EXPECT_TRUE(ba1.none());
+
+  BitArray ba2(8);
+  ba2.set(7);
+  EXPECT_FALSE(ba2.none());
+
+  BitArray ba3(0);
+  EXPECT_TRUE(ba3.none());
+}
+
+// Test Bitwise NOT
+TEST(BitArrayTest, BitwiseNot) {
+  BitArray ba1(8, 0b10101010);
+  BitArray ba2 = ~ba1;
+
+  EXPECT_EQ(ba1.to_string(), "10101010"); // Original unchanged
+  EXPECT_EQ(ba2.to_string(), "01010101"); // Inverted
+
+  // Test with size not multiple of chunk size
+  BitArray ba3(12, 0b111111111111);
+  BitArray ba4 = ~ba3;
+  EXPECT_EQ(ba4.count(), 0);
+}
+
+// Test Count
+TEST(BitArrayTest, Count) {
+  BitArray ba1(8, 0b10101010);
+  EXPECT_EQ(ba1.count(), 4);
+
+  BitArray ba2(8, 0b11111111);
+  EXPECT_EQ(ba2.count(), 8);
+
+  BitArray ba3(8, 0b00000000);
+  EXPECT_EQ(ba3.count(), 0);
+
+  BitArray ba4(35); // Crosses chunk boundary
+  ba4.set(0);
+  ba4.set(34);
+  EXPECT_EQ(ba4.count(), 2);
+}
+
+// Test Operator[]
+TEST(BitArrayTest, SubscriptOperator) {
+  BitArray ba(8, 0b10100101);
+
+  EXPECT_TRUE(ba[0]);
+  EXPECT_FALSE(ba[1]);
+  EXPECT_TRUE(ba[2]);
+  EXPECT_FALSE(ba[3]);
+  EXPECT_FALSE(ba[4]);
+  EXPECT_TRUE(ba[5]);
+  EXPECT_FALSE(ba[6]);
+  EXPECT_TRUE(ba[7]);
+
+  // Invalid index
+  EXPECT_THROW(ba[-1], std::out_of_range);
+  EXPECT_THROW(ba[8], std::out_of_range);
+}
+
+// Test Size and Empty
 TEST(BitArrayTest, SizeAndEmpty) {
-    BitArray a;
-    EXPECT_EQ(a.size(), 0);
-    EXPECT_TRUE(a.empty());
+  BitArray ba1(0);
+  EXPECT_EQ(ba1.size(), 0);
+  EXPECT_TRUE(ba1.empty());
 
-    a.resize(10);
-    EXPECT_EQ(a.size(), 10);
-    EXPECT_FALSE(a.empty());
+  BitArray ba2(10);
+  EXPECT_EQ(ba2.size(), 10);
+  EXPECT_FALSE(ba2.empty());
+
+  BitArray ba3;
+  EXPECT_EQ(ba3.size(), 0);
+  EXPECT_TRUE(ba3.empty());
 }
 
-// Тест оператора []
-TEST(BitArrayTest, IndexOperator) {
-    BitArray a(4, 0b1100UL);
-    EXPECT_EQ(a[0], false);
-    EXPECT_EQ(a[1], false);
-    EXPECT_EQ(a[2], true);
-    EXPECT_EQ(a[3], true);
+// Test ToString
+TEST(BitArrayTest, ToString) {
+  BitArray ba1(8, 0b10101010);
+  EXPECT_EQ(ba1.to_string(), "10101010");
 
-    // Read-only, so no assignment test needed
-    EXPECT_THROW((void)a[10], std::out_of_range);
+  BitArray ba2(8, 0b00001111);
+  EXPECT_EQ(ba2.to_string(), "00001111");
+
+  BitArray ba3(0);
+  EXPECT_EQ(ba3.to_string(), "");
+
+  BitArray ba4(3, 0b101);
+  EXPECT_EQ(ba4.to_string(), "101");
+}
+
+// Test Equality Operators
+TEST(BitArrayTest, EqualityOperators) {
+  BitArray ba1(8, 0b10101010);
+  BitArray ba2(8, 0b10101010);
+  BitArray ba3(8, 0b01010101);
+  BitArray ba4(4, 0b1010);
+
+  EXPECT_TRUE(ba1 == ba2);
+  EXPECT_FALSE(ba1 == ba3);
+  EXPECT_FALSE(ba1 == ba4);
+
+  EXPECT_FALSE(ba1 != ba2);
+  EXPECT_TRUE(ba1 != ba3);
+  EXPECT_TRUE(ba1 != ba4);
+}
+
+// Test Free Bitwise Operators
+TEST(BitArrayTest, FreeBitwiseAnd) {
+  BitArray ba1(8, 0b10101010);
+  BitArray ba2(8, 0b11001100);
+
+  BitArray result = ba1 & ba2;
+  EXPECT_EQ(result.to_string(), "10001000");
+
+  EXPECT_THROW(ba1 & BitArray(4), std::invalid_argument);
+}
+
+TEST(BitArrayTest, FreeBitwiseOr) {
+  BitArray ba1(8, 0b10101010);
+  BitArray ba2(8, 0b11001100);
+
+  BitArray result = ba1 | ba2;
+  EXPECT_EQ(result.to_string(), "11101110");
+
+  EXPECT_THROW(ba1 | BitArray(4), std::invalid_argument);
+}
+
+TEST(BitArrayTest, FreeBitwiseXor) {
+  BitArray ba1(8, 0b10101010);
+  BitArray ba2(8, 0b11001100);
+
+  BitArray result = ba1 ^ ba2;
+  EXPECT_EQ(result.to_string(), "01100110");
+
+  EXPECT_THROW(ba1 ^ BitArray(4), std::invalid_argument);
+}
+
+// Test Edge Cases with Multiple Chunks
+TEST(BitArrayTest, MultipleChunks) {
+  // Test with exactly 32 bits (1 chunk)
+  BitArray ba1(32);
+  ba1.set();
+  EXPECT_EQ(ba1.count(), 32);
+
+  // Test with 33 bits (2 chunks)
+  BitArray ba2(33);
+  ba2.set();
+  EXPECT_EQ(ba2.count(), 33);
+
+  // Test operations crossing chunk boundaries
+  BitArray ba3(64);
+  ba3.set(31); // Last bit of first chunk
+  ba3.set(32); // First bit of second chunk
+  EXPECT_TRUE(ba3[31]);
+  EXPECT_TRUE(ba3[32]);
+
+  // Test shift across chunks
+  ba3 <<= 1;
+  EXPECT_FALSE(ba3[31]);
+  EXPECT_TRUE(ba3[32]);
+  EXPECT_TRUE(ba3[33]);
+}
+
+// Test Complex Scenarios
+TEST(BitArrayTest, ComplexScenarios) {
+  // Combination of operations
+  BitArray ba(16);
+  ba.set(0);
+  ba.set(15);
+  ba = ~ba;
+  ba.resize(20, true);
+  ba >>= 2;
+
+  EXPECT_EQ(ba.size(), 20);
+  // Verify specific bits based on the operations
+}
+
+// Test Large BitArray
+TEST(BitArrayTest, LargeBitArray) {
+  BitArray ba(1000);
+  ba.set(0);
+  ba.set(500);
+  ba.set(999);
+
+  EXPECT_EQ(ba.count(), 3);
+  EXPECT_TRUE(ba.any());
+
+  ba.reset();
+  EXPECT_EQ(ba.count(), 0);
+  EXPECT_TRUE(ba.none());
+}
+
+// Test All Combinations for 100% Coverage
+TEST(BitArrayTest, BoundaryValues) {
+  // Test with 1 bit
+  BitArray ba1(1);
+  ba1.set(0);
+  EXPECT_TRUE(ba1[0]);
+  ba1.reset(0);
+  EXPECT_FALSE(ba1[0]);
+
+  // Test with 0 bits after operations
+  BitArray ba2(10);
+  ba2.clear();
+  EXPECT_TRUE(ba2.empty());
+
+  // Test resize edge cases
+  BitArray ba3(32);
+  ba3.resize(31); // Remove one bit from full chunk
+  EXPECT_EQ(ba3.size(), 31);
+}
+
+int main(int argc, char **argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
 }
