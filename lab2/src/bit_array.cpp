@@ -147,12 +147,12 @@ BitArray &BitArray::set(int n, bool val) {
   if (n < 0 || n >= this->bits_num) {
     throw std::out_of_range("invalid bit access");
   }
-  int chunk_idx = n / this->CHUNK_SIZE;
-  int bit_idx = n % this->CHUNK_SIZE;
+  int chunk_index = n / this->CHUNK_SIZE;
+  int bit_index = n % this->CHUNK_SIZE;
   if (val) {
-    this->data[chunk_idx] |= 1U << bit_idx;
+    this->data[chunk_index] |= 1U << bit_index;
   } else {
-    this->data[chunk_idx] &= ~(1U << bit_idx);
+    this->data[chunk_index] &= ~(1U << bit_index);
   }
   return *this;
 }
@@ -174,9 +174,9 @@ BitArray &BitArray::reset(int n) {
   if (n < 0 || n >= this->bits_num) {
     throw std::out_of_range("invalid bit access");
   }
-  int chunk_idx = n / this->CHUNK_SIZE;
-  int bit_idx = n % this->CHUNK_SIZE;
-  this->data[chunk_idx] &= ~(1U << bit_idx);
+  int chunk_index = n / this->CHUNK_SIZE;
+  int bit_index = n % this->CHUNK_SIZE;
+  this->data[chunk_index] &= ~(1U << bit_index);
   return *this;
 }
 
@@ -215,7 +215,7 @@ BitArray BitArray::operator~() const {
 int BitArray::count() const {
   int count = 0;
   for (int i = 0; i < this->bits_num; i++) {
-    if ((this->data[i / this->CHUNK_SIZE] >> (i % this->CHUNK_SIZE)) & 1U) {
+    if (((*this)[i]) & 1U) {
       count++;
     }
   }
