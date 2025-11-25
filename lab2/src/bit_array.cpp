@@ -60,11 +60,24 @@ void BitArray::resize(int num_bits, bool value) {
   if (num_bits < 0) {
     throw std::invalid_argument("invalid num_bits");
   }
-
+  if (num_bits == this->bits_num) {
+    return;
+  }
   int new_chunk_num = (num_bits + this->CHUNK_SIZE - 1) / this->CHUNK_SIZE;
+  if (this->bits_num > num_bits) {
+    this->bits_num = num_bits;
+    this->chunk_num = new_chunk_num;
+    if (this->chunk_num > 0) {
+      int unused_bits = this->CHUNK_SIZE - (this->bits_num % this->CHUNK_SIZE);
+      if (unused_bits != this->CHUNK_SIZE) {
+        this->data[this->chunk_num - 1] &= ~0U >> unused_bits;
+      }
+    }
+    return;
+  }
+  // later
   uint32_t *new_data = new uint32_t[new_chunk_num];
   uint32_t fill_value = value ? ~0U : 0U;
-
   for (int i = 0; i < new_chunk_num; i++) {
     new_data[i] = fill_value;
   }
@@ -80,13 +93,6 @@ void BitArray::resize(int num_bits, bool value) {
   this->data = new_data;
   this->bits_num = num_bits;
   this->chunk_num = new_chunk_num;
-
-  if (this->chunk_num > 0) {
-    int unused_bits = this->CHUNK_SIZE - (this->bits_num % this->CHUNK_SIZE);
-    if (unused_bits != this->CHUNK_SIZE) {
-      this->data[this->chunk_num - 1] &= ~0U >> unused_bits;
-    }
-  }
 }
 
 void BitArray::clear() {
@@ -186,7 +192,7 @@ BitArray &BitArray::reset() {
   }
   return *this;
 }
-
+//jank in last bits
 bool BitArray::any() const {
   for (int i = 0; i < this->chunk_num; i++) {
     if (this->data[i] != 0) {
@@ -195,7 +201,7 @@ bool BitArray::any() const {
   }
   return false;
 }
-
+//jank in last bits
 bool BitArray::none() const { return !any(); }
 
 BitArray BitArray::operator~() const {
@@ -212,6 +218,7 @@ BitArray BitArray::operator~() const {
   return result;
 }
 
+// count wordwise
 int BitArray::count() const {
   int count = 0;
   for (int i = 0; i < this->bits_num; i++) {
@@ -233,6 +240,7 @@ int BitArray::size() const { return this->bits_num; }
 
 bool BitArray::empty() const { return this->bits_num == 0; }
 
+// a lot of memory accesses, inefficient
 std::string BitArray::to_string() const {
   std::string result;
   for (int i = bits_num - 1; i >= 0; i--) {
@@ -241,6 +249,7 @@ std::string BitArray::to_string() const {
   return result;
 }
 
+// bits
 bool operator==(const BitArray &a, const BitArray &b) {
   if (a.size() != b.size()) {
     return false;
@@ -273,6 +282,7 @@ BitArray operator|(const BitArray &b1, const BitArray &b2) {
   return result;
 }
 
+//jank in last bits
 BitArray operator^(const BitArray &b1, const BitArray &b2) {
   if (b1.size() != b2.size()) {
     throw std::invalid_argument("arrays' size mismatch");
@@ -281,7 +291,7 @@ BitArray operator^(const BitArray &b1, const BitArray &b2) {
   result ^= b2;
   return result;
 }
-
+// lsb&msb are switched
 BitArray &BitArray::operator<<=(int n) {
   if (n < 0) {
     throw std::invalid_argument("negative bits to shift");

@@ -4,7 +4,8 @@
 class BitArray {
 
 private:
-  const int CHUNK_SIZE = 32;
+//type alias
+  const int CHUNK_SIZE = sizeof(uint32_t) * 8;
   uint32_t *data;
   int bits_num;
   int chunk_num;
