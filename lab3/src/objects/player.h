@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_object.h"
+
 #include <string>
 #include <vector>
 
@@ -11,19 +12,18 @@
 
 class Player : public GameObject {
 public:
-  Player(float x, float y, float angle, float radius, Color color)
-      : GameObject(PLAYER, x, y, angle, radius, color) {
-    this->moveSpeed(MOVE_SPEED);
-    this->rotationSpeed(ROTATION_SPEED);
-    this->rotationSpeedMultiplier(ROTATION_SPEED_MULTIPLIER);
-    this->health(INIT_HEALTH);
+  Player(float x, float y, float angle, float radius)
+      : GameObject(PLAYER, x, y, angle, radius, false, {0, 0, 0}) {
+    this->moveSpeed = MOVE_SPEED;
+    this->rotationSpeed = ROTATION_SPEED;
+    this->rotationSpeedMultiplier = ROTATION_SPEED_MULTIPLIER;
+    this->health = INIT_HEALTH;
   }
   int getHealth() { return this->health; }
 
+  void update(Context *context);
+
 private:
-  float x;
-  float y;
-  float angle;
   float moveSpeed;
   float rotationSpeed;
   float rotationSpeedMultiplier;

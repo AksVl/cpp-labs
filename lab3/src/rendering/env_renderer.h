@@ -1,8 +1,9 @@
 #pragma once
 
-#include "../map/raycaster.h"
-#include "../objects/endpoint.h"
-#include "../objects/enemy.h"
+#include "../map/map.h"
+#include "../objects/game_object.h"
+#include "color.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -15,11 +16,6 @@ typedef struct Frame {
   std::vector<std::vector<short>> blueMatrix;
 } Frame;
 
-typedef struct Color {
-  short R;
-  short G;
-  short B;
-} Color;
 
 class EnvRenderer {
 private:
@@ -27,31 +23,27 @@ private:
   int screenHeight;
   float FOV;
   float viewDepth;
-  Color wallColor;
-  Color boundaryColor;
-  Color enemyColor;
-  Color endPointColor;
 
 public:
-  EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth,
-              Color wallColor, Color boundaryColor, Color enemyColor,
-              Color endPointColor);
-
+  EnvRenderer(int screenWidth, int screenHeight, float fov, float viewDepth);
+  EnvRenderer(){};
   ~EnvRenderer(){};
   // std::vector<std::vector<double>> renderEnv(const std::string &map, const
   // int mapWidth, const int mapHeight,
   //            const float playerX, const float playerY, const float
   //            playerAngle);
-  Frame renderEnv(const std::string &map, const int mapWidth,
-                  const int mapHeight, const float playerX, const float playerY,
-                  const float playerAngle);
+  // Frame renderEnv(const std::string &map, const int mapWidth,
+  //                 const int mapHeight, const float playerX, const float
+  //                 playerY, const float playerAngle);
 
-  Frame renderEnvDDA(const std::string &map, const int mapWidth,
-                     const int mapHeight, const float playerX,
-                     const float playerY, const float playerAngle);
+  // Frame renderEnvDDA(const std::string &map, const int mapWidth,
+  //                    const int mapHeight, const float playerX,
+  //                    const float playerY, const float playerAngle);
 
-  Frame renderAll(const std::string &map, const int mapWidth,
-                  const int mapHeight, const float playerX, const float playerY,
-                  const float playerAngle, std::vector<Enemy> &enemies,
-                  EndPoint endPoint);
+  // Frame renderAll(const std::string &map, const int mapWidth,
+  //                 const int mapHeight, const float playerX, const float
+  //                 playerY, const float playerAngle, std::vector<Enemy>
+  //                 &enemies, EndPoint endPoint);
+  Frame render(float viewX, float viewY, float viewAngle, Map map,
+               std::vector<GameObject> objects);
 };

@@ -1,0 +1,150 @@
+#include "context.h"
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+
+#define FILE_READING_LINE_SIZE
+#define GRADIENT " .-:*+=%#@"
+
+using namespace std;
+
+Context::Context(string map_file_name)
+    : envRenderer(0, 0, FOV, DEPTH),
+      terminalDrawer(0, 0, DELAY_BETWEEN_DRAWER_FRAMES), inputManager(),
+      map("", 0, 0, {0, 0, 0}, {0, 0, 0}), isPaused(false), elapsedSec(0.0f) {
+  int screenWidth, screenHeight;
+  TerminalDrawer::getTerminalSize(screenWidth, screenHeight);
+  this->envRenderer = EnvRenderer(screenWidth, screenHeight, FOV, DEPTH);
+  this->terminalDrawer =
+      TerminalDrawer(screenWidth, screenHeight, DELAY_BETWEEN_DRAWER_FRAMES);
+  this->terminalDrawer.SetGradient(GRADIENT);
+  this->map = this->readMapFromFile(map_file_name);
+  this->objects = this->readObjectsFromFile(map_file_name);
+  this->timepoint = chrono::high_resolution_clock::now();
+}
+
+Context::~Context() {}
+
+Map Context::readMapFromFile(string map_file_name) {
+  ifstream file_stream(map_file_name);
+  string line;
+  bool foundMapDataStart = false;
+  while (getline(file_stream, line)) {
+    if (line == "MAP:") {
+      foundMapDataStart = true;
+      break;
+    }
+  }
+  if (!foundMapDataStart) {
+    throw invalid_argument("map data not found");
+  }
+  int mapWidth, mapHeight;
+  getline(file_stream, line);
+  istringstream dim_stream(line);
+  dim_stream >> mapWidth >> mapHeight;
+  string mapData;
+  for (int i = 0; i < mapHeight; i++) {
+    getline(file_stream, line);
+    mapData += line;
+  }
+  getline(file_stream, line);
+  short R, G, B;
+  istringstream wall_stream(line);
+  string wall_label;
+  wall_stream >> wall_label >> R >> G >> B;
+  Color wallColor = {R, G, B};
+  getline(file_stream, line);
+  istringstream boundary_stream(line);
+  string boundary_label;
+  boundary_stream >> boundary_label >> R >> G >> B;
+  Color boundaryColor = {R, G, B};
+  Map map(mapData, mapWidth, mapHeight, wallColor, boundaryColor);
+  return map;
+}
+
+vector<GameObject> Context::readObjectsFromFile(string map_file_name) {
+  ifstream file_stream(map_file_name);
+  string line;
+  bool foundObjectsDataStart = false;
+  while (getline(file_stream, line)) {
+    if (line == "OBJECTS:") {
+      foundObjectsDataStart = true;
+      break;
+    }
+  }
+  if (!foundObjectsDataStart) {
+    throw invalid_argument("objects data not found");
+  }
+  int objectsCount;
+  getline(file_stream, line);
+  istringstream count_stream(line);
+  count_stream >> objectsCount;
+  vector<GameObject> objects;
+  for (int i = 0; i < objectsCount; i++) {
+    getline(file_stream, line);
+    string typeString;
+    float x, y, angle, radius;
+    int visible_int;
+    short R, G, B;
+
+    istringstream object_stream(line);
+    object_stream >> typeString;
+
+    string x_label, y_label, angle_label, radius_label, visible_label,
+        color_label;
+    object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
+        radius_label >> radius >> visible_label >> visible_int >> color_label >>
+        R >> G >> B;
+
+    bool visible = (visible_int == 1);
+    GameObject object;
+    if (typeString == "player") {
+      object = Player(x, y, angle, radius);
+    } else if (typeString == "enemy") {
+      // object = ...
+    } else if (typeString == "endpoint") {
+      // object = ...
+    } else {
+      throw invalid_argument("unknown object type");
+    }
+    objects.push_back(object);
+  }
+  return objects;
+}
+
+bool Context::checkIfPositionAllowed(float x, float y) {
+  return this->map.checkIfPositionIsWall(x, y);
+}
+
+float viewX, viewY, viewAngle;
+
+RunningState Context::update() {
+  auto old_timepoint = this->timepoint;
+  this->timepoint = chrono::system_clock::now();
+  chrono::duration<float> elapsedTime = this->timepoint - old_timepoint;
+  this->elapsedSec = elapsedTime.count();
+  this->inputManager.updateInput();
+  if (this->inputManager.checkForQuit()) {
+    return NOT_RUNNING;
+  }
+  if (this->inputManager.checkForPauseAndResume()) {
+    this->isPaused = !this->isPaused;
+    //cout <<"PAUSED" << endl;
+  }
+  if (this->isPaused == false) {
+    for (auto &object : this->objects) {
+      object.update(this);
+      if (object.getType() == PLAYER) {
+        viewX = object.getX();
+        viewY = object.getY();
+        viewAngle = object.getAngle();
+      }
+    }
+  } else {
+    // pause logic i guess
+  }
+  Frame frame = this->envRenderer.render(viewX, viewY, viewAngle, this->map,
+                                         this->objects);
+  this->terminalDrawer.draw(frame, this->elapsedSec);
+  return RUNNING;
+}

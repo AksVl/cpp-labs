@@ -8,7 +8,7 @@
 #include <vector>
 
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
-  system("stty raw");
+  //system("stty raw");
   // initscr();
   // start_color();
   this->width = width;
@@ -18,7 +18,7 @@ TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
 
 TerminalDrawer::~TerminalDrawer() {
   std::cout << "\033[?25h";
-  system("stty cooked");
+  //system("stty cooked");
   // endwin();
 }
 
