@@ -26,7 +26,7 @@ public:
   unsigned short keyboard_binding;
   bool isActive = false;
   bool allowHold;
-  float pressTimer = 0.0f;
+  float pressTimer = DEFAULT_PRESS_DELAY;
 
   Input(InputAction name, unsigned short keyboard_binding) {
     this->name = name;
