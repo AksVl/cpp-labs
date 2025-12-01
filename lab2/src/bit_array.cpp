@@ -1,6 +1,16 @@
 #include "bit_array.h"
 #include <stdexcept>
 
+void BitArray::cleanUnusedBits() {
+  if (chunk_num > 0) {
+    int used_bits_in_last_chunk = bits_num % CHUNK_SIZE;
+    if (used_bits_in_last_chunk > 0) {
+      Word mask = (1ULL << used_bits_in_last_chunk) - 1;
+      data[chunk_num - 1] &= mask;
+    }
+  }
+}
+
 BitArray::BitArray() {
   this->chunk_num = 0;
   this->bits_num = 0;
@@ -13,19 +23,13 @@ BitArray::BitArray(int num_bits, unsigned long value) {
   }
   this->bits_num = num_bits;
   this->chunk_num = (num_bits + this->CHUNK_SIZE - 1) / this->CHUNK_SIZE;
-  this->data = new uint32_t[this->chunk_num];
+  this->data = new Word[this->chunk_num];
   for (int i = 0; i < this->chunk_num; i++) {
     this->data[i] = 0;
   }
   if (this->chunk_num > 0) {
-    this->data[0] = static_cast<uint32_t>(value);
-    if (num_bits < CHUNK_SIZE) {
-      uint32_t mask = (1ULL << num_bits) - 1;
-      this->data[0] &= mask;
-    }
-    for (int i = 1; i < chunk_num; i++) {
-      this->data[i] = 0;
-    }
+    this->data[0] = static_cast<Word>(value);
+    this->cleanUnusedBits();
   }
 }
 
@@ -35,7 +39,7 @@ BitArray::BitArray(const BitArray &b) {
   if (chunk_num == 0) {
     this->data = nullptr;
   } else {
-    this->data = new uint32_t[chunk_num];
+    this->data = new Word[chunk_num];
     for (int i = 0; i < chunk_num; i++) {
       this->data[i] = b.data[i];
     }
@@ -64,35 +68,53 @@ void BitArray::resize(int num_bits, bool value) {
     return;
   }
   int new_chunk_num = (num_bits + this->CHUNK_SIZE - 1) / this->CHUNK_SIZE;
-  if (this->bits_num > num_bits) {
+  if (num_bits < this->bits_num) {
     this->bits_num = num_bits;
     this->chunk_num = new_chunk_num;
-    if (this->chunk_num > 0) {
-      int unused_bits = this->CHUNK_SIZE - (this->bits_num % this->CHUNK_SIZE);
-      if (unused_bits != this->CHUNK_SIZE) {
-        this->data[this->chunk_num - 1] &= ~0U >> unused_bits;
-      }
-    }
+    cleanUnusedBits();
     return;
   }
-  // later
-  uint32_t *new_data = new uint32_t[new_chunk_num];
-  uint32_t fill_value = value ? ~0U : 0U;
-  for (int i = 0; i < new_chunk_num; i++) {
-    new_data[i] = fill_value;
-  }
-  int bits_to_copy = std::min(this->bits_num, num_bits);
-  for (int i = 0; i < bits_to_copy; i++) {
-    if ((data[i / this->CHUNK_SIZE] >> (i % this->CHUNK_SIZE)) & 1U) {
-      new_data[i / this->CHUNK_SIZE] |= 1U << (i % this->CHUNK_SIZE);
-    } else {
-      new_data[i / this->CHUNK_SIZE] &= ~(1U << (i % this->CHUNK_SIZE));
+  if (new_chunk_num > this->chunk_num) {
+    Word *new_data = new Word[new_chunk_num];
+    for (int i = 0; i < this->chunk_num; i++) {
+      new_data[i] = this->data[i];
+    }
+    Word fill_value = value ? ~0U : 0U;
+    for (int i = this->chunk_num; i < new_chunk_num; i++) {
+      new_data[i] = fill_value;
+    }
+    if (value && this->chunk_num > 0) {
+      int unused_bits_in_old_last =
+          this->CHUNK_SIZE - (this->bits_num % this->CHUNK_SIZE);
+      if (unused_bits_in_old_last != this->CHUNK_SIZE) {
+        Word mask = (~0U) << (this->bits_num % this->CHUNK_SIZE);
+        new_data[this->chunk_num - 1] |= mask;
+      }
+    }
+    delete[] this->data;
+    this->data = new_data;
+    this->chunk_num = new_chunk_num;
+  } else {
+    int old_bits_in_last = this->bits_num % this->CHUNK_SIZE;
+    int new_bits_in_last = num_bits % this->CHUNK_SIZE;
+    if (new_bits_in_last == 0 && num_bits > 0) {
+      new_bits_in_last = this->CHUNK_SIZE;
+    }
+    if (old_bits_in_last < new_bits_in_last) {
+      Word mask;
+      if (value) {
+        mask = ((1ULL << (new_bits_in_last - old_bits_in_last)) - 1)
+               << old_bits_in_last;
+        this->data[this->chunk_num - 1] |= mask;
+      } else {
+        mask = ((1ULL << (new_bits_in_last - old_bits_in_last)) - 1)
+               << old_bits_in_last;
+        this->data[this->chunk_num - 1] &= ~mask;
+      }
     }
   }
-  delete[] this->data;
-  this->data = new_data;
   this->bits_num = num_bits;
-  this->chunk_num = new_chunk_num;
+  cleanUnusedBits();
 }
 
 void BitArray::clear() {
@@ -114,6 +136,7 @@ BitArray &BitArray::operator&=(const BitArray &b) {
   for (int i = 0; i < this->chunk_num; i++) {
     this->data[i] &= b.data[i];
   }
+  cleanUnusedBits();
   return *this;
 }
 
@@ -124,6 +147,7 @@ BitArray &BitArray::operator|=(const BitArray &b) {
   for (int i = 0; i < this->chunk_num; i++) {
     this->data[i] |= b.data[i];
   }
+  cleanUnusedBits();
   return *this;
 }
 
@@ -134,6 +158,7 @@ BitArray &BitArray::operator^=(const BitArray &b) {
   for (int i = 0; i < this->chunk_num; i++) {
     this->data[i] ^= b.data[i];
   }
+  cleanUnusedBits();
   return *this;
 }
 
@@ -192,16 +217,25 @@ BitArray &BitArray::reset() {
   }
   return *this;
 }
-//jank in last bits
+
 bool BitArray::any() const {
-  for (int i = 0; i < this->chunk_num; i++) {
-    if (this->data[i] != 0) {
+  if (chunk_num == 0) {
+    return false;
+  }
+  for (int i = 0; i < chunk_num - 1; i++) {
+    if (data[i] != 0) {
       return true;
     }
   }
-  return false;
+  int used_bits_in_last_chunk = bits_num % CHUNK_SIZE;
+  if (used_bits_in_last_chunk == 0) {
+    return data[chunk_num - 1] != 0;
+  } else {
+    Word mask = (1ULL << used_bits_in_last_chunk) - 1;
+    return (data[chunk_num - 1] & mask) != 0;
+  }
 }
-//jank in last bits
+
 bool BitArray::none() const { return !any(); }
 
 BitArray BitArray::operator~() const {
@@ -209,24 +243,32 @@ BitArray BitArray::operator~() const {
   for (int i = 0; i < result.chunk_num; i++) {
     result.data[i] = ~result.data[i];
   }
-  if (result.chunk_num > 0) {
-    int unused_bits = result.CHUNK_SIZE - (result.bits_num % result.CHUNK_SIZE);
-    if (unused_bits != result.CHUNK_SIZE) {
-      result.data[result.chunk_num - 1] &= ~0U >> unused_bits;
-    }
-  }
+  result.cleanUnusedBits();
   return result;
 }
 
-// count wordwise
 int BitArray::count() const {
-  int count = 0;
-  for (int i = 0; i < this->bits_num; i++) {
-    if (((*this)[i]) & 1U) {
-      count++;
+  int total_count = 0;
+  for (int i = 0; i < chunk_num - 1; i++) {
+    Word chunk = data[i];
+    while (chunk) {
+      total_count++;
+      chunk &= chunk - 1;
     }
   }
-  return count;
+  if (chunk_num > 0) {
+    Word last_chunk = data[chunk_num - 1];
+    int used_bits_in_last_chunk = bits_num % CHUNK_SIZE;
+    if (used_bits_in_last_chunk > 0) {
+      Word mask = (1ULL << used_bits_in_last_chunk) - 1;
+      last_chunk &= mask;
+    }
+    while (last_chunk) {
+      total_count++;
+      last_chunk &= last_chunk - 1;
+    }
+  }
+  return total_count;
 }
 
 bool BitArray::operator[](int i) const {
@@ -240,22 +282,47 @@ int BitArray::size() const { return this->bits_num; }
 
 bool BitArray::empty() const { return this->bits_num == 0; }
 
-// a lot of memory accesses, inefficient
 std::string BitArray::to_string() const {
   std::string result;
-  for (int i = bits_num - 1; i >= 0; i--) {
-    result += ((*this)[i] ? '1' : '0');
+  result.reserve(bits_num);
+  if (bits_num == 0) {
+    return result;
+  }
+  for (int chunk_index = chunk_num - 1; chunk_index >= 0; chunk_index--) {
+    Word current_chunk = data[chunk_index];
+    int start_bit, end_bit;
+    if (chunk_index == chunk_num - 1) {
+      int used_bits = bits_num % CHUNK_SIZE;
+      if (used_bits == 0) {
+        used_bits = CHUNK_SIZE;
+      }
+      start_bit = used_bits - 1;
+      end_bit = 0;
+    } else {
+      start_bit = CHUNK_SIZE - 1;
+      end_bit = 0;
+    }
+    for (int bit_index = start_bit; bit_index >= end_bit; bit_index--) {
+      result += (current_chunk & (1ULL << bit_index)) ? '1' : '0';
+    }
   }
   return result;
 }
 
-// bits
 bool operator==(const BitArray &a, const BitArray &b) {
   if (a.size() != b.size()) {
     return false;
   }
-  for (int i = 0; i < a.size(); i++) {
-    if (a[i] != b[i]) {
+  int full_chunks = a.bits_num / a.CHUNK_SIZE;
+  for (int i = 0; i < full_chunks; i++) {
+    if (a.data[i] != b.data[i]) {
+      return false;
+    }
+  }
+  int remaining_bits = a.bits_num % a.CHUNK_SIZE;
+  if (remaining_bits > 0) {
+    Word mask = (1ULL << remaining_bits) - 1;
+    if ((a.data[full_chunks] & mask) != (b.data[full_chunks] & mask)) {
       return false;
     }
   }
@@ -282,7 +349,7 @@ BitArray operator|(const BitArray &b1, const BitArray &b2) {
   return result;
 }
 
-//jank in last bits
+// jank in last bits
 BitArray operator^(const BitArray &b1, const BitArray &b2) {
   if (b1.size() != b2.size()) {
     throw std::invalid_argument("arrays' size mismatch");
@@ -291,7 +358,7 @@ BitArray operator^(const BitArray &b1, const BitArray &b2) {
   result ^= b2;
   return result;
 }
-// lsb&msb are switched
+
 BitArray &BitArray::operator<<=(int n) {
   if (n < 0) {
     throw std::invalid_argument("negative bits to shift");
@@ -321,15 +388,7 @@ BitArray &BitArray::operator<<=(int n) {
     }
     data[0] <<= bit_shifts;
   }
-  if (chunk_num > 0) {
-    int bits_in_last_chunk = bits_num % CHUNK_SIZE;
-    if (bits_in_last_chunk == 0) {
-      bits_in_last_chunk = CHUNK_SIZE;
-    }
-    uint32_t mask = (1ULL << bits_in_last_chunk) - 1;
-    data[chunk_num - 1] &= mask;
-  }
-
+  cleanUnusedBits();
   return *this;
 }
 
@@ -360,13 +419,6 @@ BitArray &BitArray::operator>>=(int n) {
     }
     data[chunk_num - 1] >>= bit_shifts;
   }
-  if (chunk_num > 0) {
-    int bits_in_last_chunk = bits_num % CHUNK_SIZE;
-    if (bits_in_last_chunk == 0) {
-      bits_in_last_chunk = CHUNK_SIZE;
-    }
-    uint32_t mask = (1ULL << bits_in_last_chunk) - 1;
-    data[chunk_num - 1] &= mask;
-  }
+  cleanUnusedBits();
   return *this;
 }

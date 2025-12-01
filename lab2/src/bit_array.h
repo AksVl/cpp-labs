@@ -1,19 +1,19 @@
 #include <cstdint>
 #include <string>
 
-class BitArray {
+using Word = uint32_t;
 
+class BitArray {
 private:
-//type alias
-  const int CHUNK_SIZE = sizeof(uint32_t) * 8;
-  uint32_t *data;
+public:
+  const int CHUNK_SIZE = sizeof(Word) * 8;
+  Word *data;
   int bits_num;
   int chunk_num;
-
-public:
   BitArray();
   ~BitArray();
 
+  void cleanUnusedBits();
   // Construct an array of num_bits bits.
   // The lowest sizeof(unsigned long)*8 bits can be initialized from 'value'.
   explicit BitArray(int num_bits, unsigned long value = 0);
