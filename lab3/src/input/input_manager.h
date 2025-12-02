@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#define DEFAULT_PRESS_DELAY 465.0f
+#define DEFAULT_PRESS_DELAY 0.1f
 
 typedef enum InputMethod { DIRECT_KEYBOARD, NCURSES_INPUT } InputMethod;
 
@@ -58,7 +58,7 @@ public:
   bool checkForQuit();
   bool checkForPauseAndResume();
   std::vector<Input> getInput();
-  void updateInput();
+  void updateInput(float elapsedSec);
 
 private:
   // void setupNcursesInputs() {

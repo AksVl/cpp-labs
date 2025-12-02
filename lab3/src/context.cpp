@@ -123,13 +123,13 @@ RunningState Context::update() {
   this->timepoint = chrono::system_clock::now();
   chrono::duration<float> elapsedTime = this->timepoint - old_timepoint;
   this->elapsedSec = elapsedTime.count();
-  this->inputManager.updateInput();
+  this->inputManager.updateInput(this->elapsedSec);
   if (this->inputManager.checkForQuit()) {
     return NOT_RUNNING;
   }
   if (this->inputManager.checkForPauseAndResume()) {
     this->isPaused = !this->isPaused;
-    //cout <<"PAUSED" << endl;
+    cout <<"PAUSED" << endl;
   }
   if (this->isPaused == false) {
     for (auto &object : this->objects) {
@@ -145,6 +145,6 @@ RunningState Context::update() {
   }
   Frame frame = this->envRenderer.render(viewX, viewY, viewAngle, this->map,
                                          this->objects);
-  this->terminalDrawer.draw(frame, this->elapsedSec);
+  //this->terminalDrawer.draw(frame, this->elapsedSec);
   return RUNNING;
 }

@@ -2,7 +2,7 @@
 
 std::vector<Input> InputManager::getInput() { return this->inputs; }
 
-void InputManager::updateInput() {
+void InputManager::updateInput(float elapsedSec) {
   switch (this->inputMethod) {
   case DIRECT_KEYBOARD:
     this->directKeyboard.poll();
@@ -10,7 +10,7 @@ void InputManager::updateInput() {
       if (this->inputs[i].allowHold == false) {
         if (this->inputs[i].pressTimer < DEFAULT_PRESS_DELAY) {
           this->inputs[i].isActive = false;
-          this->inputs[i].pressTimer += 0.01f;
+          this->inputs[i].pressTimer += elapsedSec;
         } else {
           this->inputs[i].pressTimer = 0.0f;
           this->inputs[i].isActive = this->directKeyboard.isKeyPressed(
