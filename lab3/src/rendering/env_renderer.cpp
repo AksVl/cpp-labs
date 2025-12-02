@@ -537,7 +537,7 @@ EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
 // }
 
 Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
-                          std::vector<GameObject> objects) {
+                          std::vector<GameObject *> objects) {
 
   vector<vector<double>> valueMatrix(this->screenHeight,
                                      vector<double>(this->screenWidth, 0.0));

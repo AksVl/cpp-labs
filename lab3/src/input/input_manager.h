@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#define DEFAULT_PRESS_DELAY 0.1f
+#define DEFAULT_PRESS_DELAY 0.15f
 
 typedef enum InputMethod { DIRECT_KEYBOARD, NCURSES_INPUT } InputMethod;
 

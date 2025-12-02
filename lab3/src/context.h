@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <memory>
 #include <vector>
 
 #define GAME_OVER_MESSAGE "DEAD"
@@ -27,8 +28,17 @@ typedef enum RunningState { RUNNING = 0, NOT_RUNNING = 1 } RunningState;
 class Context {
 public:
   Context(std::string map_file_name);
+
+  // Delete copy constructor and assignment operator
+  Context(const Context &) = delete;
+  Context &operator=(const Context &) = delete;
+
+  // Keep move constructor/assignment if needed
+  Context(Context &&) = default;
+  Context &operator=(Context &&) = default;
+
   Context(std::string map_file_name, EnvRenderer envRenderer,
-          TerminalDrawer terminalDrawer, InputManager inputManager){
+          TerminalDrawer terminalDrawer, InputManager inputManager) {
     this->envRenderer = envRenderer;
     this->terminalDrawer = terminalDrawer;
     this->inputManager = inputManager;
@@ -43,14 +53,17 @@ public:
   RunningState update();
 
   bool checkIfPositionAllowed(float x, float y);
-  std::vector<GameObject> readObjectsFromFile(std::string map_file_name);
+  std::vector<std::unique_ptr<GameObject>>
+  readObjectsFromFile(std::string map_file_name);
   Map readMapFromFile(std::string map_file_name);
 
   EnvRenderer getEnvRenderer() { return this->envRenderer; }
   TerminalDrawer getTerminalDrawer() { return this->terminalDrawer; }
-  InputManager getInputManager() { return this->inputManager; }
+  InputManager& getInputManager() { return this->inputManager; }
   Map getMap() { return this->map; }
-  std::vector<GameObject> getObjects() { return this->objects; }
+  std::vector<std::unique_ptr<GameObject>>& getObjects() {
+    return this->objects;
+  }
   bool getIsPaused() { return this->isPaused; }
   std::chrono::high_resolution_clock::time_point getTimepoint() {
     return this->timepoint;
@@ -62,7 +75,7 @@ private:
   TerminalDrawer terminalDrawer;
   InputManager inputManager;
   Map map;
-  std::vector<GameObject> objects;
+  std::vector<std::unique_ptr<GameObject>> objects;
   bool isPaused;
   std::chrono::high_resolution_clock::time_point timepoint;
   float elapsedSec;

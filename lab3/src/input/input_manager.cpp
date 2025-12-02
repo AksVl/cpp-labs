@@ -7,31 +7,30 @@ void InputManager::updateInput(float elapsedSec) {
   case DIRECT_KEYBOARD:
     this->directKeyboard.poll();
     for (int i = 0; i < this->inputs.size(); i++) {
+      bool activityAllowed = true;
       if (this->inputs[i].allowHold == false) {
         if (this->inputs[i].pressTimer < DEFAULT_PRESS_DELAY) {
-          this->inputs[i].isActive = false;
+          activityAllowed = false;
           this->inputs[i].pressTimer += elapsedSec;
         } else {
           this->inputs[i].pressTimer = 0.0f;
-          this->inputs[i].isActive = this->directKeyboard.isKeyPressed(
-              this->inputs[i].keyboard_binding);
+          activityAllowed = true;
         }
-      } else {
-        this->inputs[i].isActive = this->directKeyboard.isKeyPressed(
-                                       this->inputs[i].keyboard_binding) &&
-                                   this->inputs[i].allowHold;
       }
+      this->inputs[i].isActive =
+          this->directKeyboard.isKeyPressed(this->inputs[i].keyboard_binding) &&
+          activityAllowed;
     }
     break;
-  // case NCURSES_INPUT:
-  //   ncursesInput.poll();
-  //   for (int i = 0; i < this->inputs.size(); i++) {
-  //     this->inputs[i].isActive =
-  //         ncursesInput.isKeyPressed(this->inputs[i].keyboard_binding);
-  //   }
-  //   break;
-  // default:
-  //   break;
+    // case NCURSES_INPUT:
+    //   ncursesInput.poll();
+    //   for (int i = 0; i < this->inputs.size(); i++) {
+    //     this->inputs[i].isActive =
+    //         ncursesInput.isKeyPressed(this->inputs[i].keyboard_binding);
+    //   }
+    //   break;
+    // default:
+    //   break;
   }
 }
 

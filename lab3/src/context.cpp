@@ -62,7 +62,8 @@ Map Context::readMapFromFile(string map_file_name) {
   return map;
 }
 
-vector<GameObject> Context::readObjectsFromFile(string map_file_name) {
+vector<unique_ptr<GameObject>>
+Context::readObjectsFromFile(string map_file_name) {
   ifstream file_stream(map_file_name);
   string line;
   bool foundObjectsDataStart = false;
@@ -79,7 +80,7 @@ vector<GameObject> Context::readObjectsFromFile(string map_file_name) {
   getline(file_stream, line);
   istringstream count_stream(line);
   count_stream >> objectsCount;
-  vector<GameObject> objects;
+  vector<unique_ptr<GameObject>> objects;
   for (int i = 0; i < objectsCount; i++) {
     getline(file_stream, line);
     string typeString;
@@ -95,11 +96,10 @@ vector<GameObject> Context::readObjectsFromFile(string map_file_name) {
     object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
         radius_label >> radius >> visible_label >> visible_int >> color_label >>
         R >> G >> B;
-
+    Color color = {R, G, B};
     bool visible = (visible_int == 1);
-    GameObject object;
     if (typeString == "player") {
-      object = Player(x, y, angle, radius);
+      objects.emplace_back(make_unique<Player>(x, y, angle, radius));
     } else if (typeString == "enemy") {
       // object = ...
     } else if (typeString == "endpoint") {
@@ -107,7 +107,6 @@ vector<GameObject> Context::readObjectsFromFile(string map_file_name) {
     } else {
       throw invalid_argument("unknown object type");
     }
-    objects.push_back(object);
   }
   return objects;
 }
@@ -129,22 +128,26 @@ RunningState Context::update() {
   }
   if (this->inputManager.checkForPauseAndResume()) {
     this->isPaused = !this->isPaused;
-    cout <<"PAUSED" << endl;
+    //cout << "PAUSED" << endl;
   }
   if (this->isPaused == false) {
     for (auto &object : this->objects) {
-      object.update(this);
-      if (object.getType() == PLAYER) {
-        viewX = object.getX();
-        viewY = object.getY();
-        viewAngle = object.getAngle();
+      object->update(this);
+      if (object->getType() == PLAYER) {
+        viewX = object->getX();
+        viewY = object->getY();
+        viewAngle = object->getAngle();
       }
     }
   } else {
     // pause logic i guess
   }
+  vector<GameObject*> rawObjects;
+  for (auto& obj : objects) {
+    rawObjects.push_back(obj.get());
+  }
   Frame frame = this->envRenderer.render(viewX, viewY, viewAngle, this->map,
-                                         this->objects);
-  //this->terminalDrawer.draw(frame, this->elapsedSec);
+                                         rawObjects);
+  this->terminalDrawer.draw(frame, this->elapsedSec);
   return RUNNING;
 }

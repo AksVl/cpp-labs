@@ -21,22 +21,24 @@ void Player::update(Context *context) {
         isRotationSpeedMultiplied = true;
         break;
       case MOVE_FORWARD:
-        std::cout << "MOVE_FORWARD" << std::endl;
+        // std::cout << "MOVE_FORWARD" << std::endl;
         newX = this->x + sinf(this->angle) * currentMoveSpeed;
         newY = this->y + cosf(this->angle) * currentMoveSpeed;
         break;
       case MOVE_BACKWARD:
-        std::cout << "MOVE_BACKWARD" << std::endl;
+        // std::cout << "MOVE_BACKWARD" << std::endl;
         newX = this->x - sinf(this->angle) * currentMoveSpeed;
         newY = this->y - cosf(this->angle) * currentMoveSpeed;
         break;
       case TURN_LEFT:
-        this->angle -= currentRotationSpeed *
-                       (isRotationSpeedMultiplied * rotationSpeedMultiplier);
+        this->angle -= isRotationSpeedMultiplied
+                           ? currentRotationSpeed * rotationSpeedMultiplier
+                           : currentRotationSpeed;
         break;
       case TURN_RIGHT:
-        this->angle += currentRotationSpeed *
-                       (isRotationSpeedMultiplied * rotationSpeedMultiplier);
+        this->angle += isRotationSpeedMultiplied
+                           ? currentRotationSpeed * rotationSpeedMultiplier
+                           : currentRotationSpeed;
         break;
       }
       if (input.name == MOVE_FORWARD || input.name == MOVE_BACKWARD) {

@@ -7,7 +7,7 @@
 
 #define MOVE_SPEED 4.0f
 #define ROTATION_SPEED 2.0f
-#define ROTATION_SPEED_MULTIPLIER 0.3f
+#define ROTATION_SPEED_MULTIPLIER 0.55f
 #define INIT_HEALTH 100
 
 class Player : public GameObject {
@@ -19,6 +19,15 @@ public:
     this->rotationSpeedMultiplier = ROTATION_SPEED_MULTIPLIER;
     this->health = INIT_HEALTH;
   }
+
+  // Delete copy constructor/assignment
+  Player(const Player&) = delete;
+  Player& operator=(const Player&) = delete;
+  
+  // Allow move
+  Player(Player&&) = default;
+  Player& operator=(Player&&) = default;
+
   int getHealth() { return this->health; }
 
   void update(Context *context);

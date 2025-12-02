@@ -21,7 +21,15 @@ public:
     this->color = color;
   }
 
-  ~GameObject() {}
+  virtual ~GameObject() {}
+
+  // Delete copy constructor and assignment operator
+  GameObject(const GameObject &) = delete;
+  GameObject &operator=(const GameObject &) = delete;
+
+  // Allow move if needed
+  GameObject(GameObject &&) = default;
+  GameObject &operator=(GameObject &&) = default;
 
   ObjectType getType() { return this->type; }
   float getX() { return this->x; }
@@ -30,7 +38,7 @@ public:
   float getRadius() { return this->radius; }
   Color getColor() { return this->color; }
 
-  void update(Context *context) {};
+  virtual void update(Context *context) = 0;
 
   GameObject getCollidingObject(Context *context);
 

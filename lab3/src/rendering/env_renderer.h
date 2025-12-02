@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,6 @@ typedef struct Frame {
   std::vector<std::vector<short>> greenMatrix;
   std::vector<std::vector<short>> blueMatrix;
 } Frame;
-
 
 class EnvRenderer {
 private:
@@ -45,5 +45,5 @@ public:
   //                 playerY, const float playerAngle, std::vector<Enemy>
   //                 &enemies, EndPoint endPoint);
   Frame render(float viewX, float viewY, float viewAngle, Map map,
-               std::vector<GameObject> objects);
+               std::vector<GameObject*> objects);
 };
