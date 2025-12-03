@@ -34,5 +34,6 @@ wall: 200 200 0
 boundary: 200 200 200
 
 OBJECTS:
-1
-player x: 8.0 y: 8.0 angle: 0.0 radius: 0.5 visible: 0  color: 0 0 0
+2
+player x: 8.0 y: 8.0 angle: 0.0
+enemy x: 8.0 y: 15.0 angle: 0.0

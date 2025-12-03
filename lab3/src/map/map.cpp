@@ -12,8 +12,8 @@ bool Map::checkIfPositionIsWall(float x, float y) {
   return (this->map)[(int)y * this->mapWidth + (int)x] != '#';
 }
 
-RaycastResult Map::castRay(const float startX, const float startY,
-                           const float rayAngle, const float viewDepth) {
+RaycastResult Map::castRayMapOnly(const float startX, const float startY,
+                                  const float rayAngle, const float viewDepth) {
   const float epsilon = 0.0001f;
   float rayDirX = sinf(rayAngle);
   float rayDirY = cosf(rayAngle);
@@ -31,8 +31,8 @@ RaycastResult Map::castRay(const float startX, const float startY,
   int stepY;
 
   int hit = 0;
-  int side;
   bool boundary = false;
+  int side;
   float hitDistance = viewDepth;
 
   if (rayDirX < 0) {
@@ -119,7 +119,274 @@ RaycastResult Map::castRay(const float startX, const float startY,
 
   // Ensure distance is valid
   float finalDistance = std::max(epsilon, std::min(viewDepth, hitDistance));
+  RayHitType hitResult;
+  if (hit) {
+    if (boundary) {
+      hitResult = RayHitType::BOUNDARY;
+    } else {
+      hitResult = RayHitType::WALL;
+    }
+  } else {
+    hitResult = RayHitType::NONE;
+    finalDistance = viewDepth;
+  }
+  return RaycastResult{.hitType = hitResult, .finalDistance = finalDistance};
+}
 
-  return RaycastResult{
-      .hit = (hit == 1), .boundary = boundary, .finalDistance = finalDistance};
+RaycastResult Map::castRay(const float startX, const float startY,
+                           const float rayAngle, const float viewDepth,
+                           const std::vector<GameObject *> objects) {
+  const float epsilon = 0.0001f;
+  float rayDirX = sinf(rayAngle);
+  float rayDirY = cosf(rayAngle);
+
+  int mapX = (int)startX;
+  int mapY = (int)startY;
+
+  float sideDistX;
+  float sideDistY;
+
+  float deltaDistX = (fabs(rayDirX) < epsilon) ? 1e30 : fabs(1 / rayDirX);
+  float deltaDistY = (fabs(rayDirY) < epsilon) ? 1e30 : fabs(1 / rayDirY);
+
+  int stepX;
+  int stepY;
+
+  int hit = 0;
+  bool boundary = false;
+  bool objectHit = false;
+  int side;
+  float hitDistance = viewDepth;
+  GameObject *closestObject = nullptr; // Store closest hit object
+
+  if (rayDirX < 0) {
+    stepX = -1;
+    sideDistX = (startX - mapX) * deltaDistX;
+  } else {
+    stepX = 1;
+    sideDistX = (mapX + 1.0f - startX) * deltaDistX;
+  }
+  if (rayDirY < 0) {
+    stepY = -1;
+    sideDistY = (startY - mapY) * deltaDistY;
+  } else {
+    stepY = 1;
+    sideDistY = (mapY + 1.0f - startY) * deltaDistY;
+  }
+
+  int maxSteps = (this->mapWidth + this->mapHeight) * 2;
+  int steps = 0;
+
+  // Store closest object hit distance
+  float closestObjectDistance = viewDepth;
+
+  while (hit == 0 && steps < maxSteps) {
+    steps++;
+
+    // Track the distance to the next grid line before stepping
+    float nextGridDistance = 0.0f;
+    bool willStepX = false;
+
+    if (sideDistX < sideDistY) {
+      nextGridDistance = sideDistX;
+      willStepX = true;
+    } else {
+      nextGridDistance = sideDistY;
+      willStepX = false;
+    }
+
+    // Check for object hits before stepping to next grid
+    if (!objectHit && objects.size() > 0) {
+      // Calculate current ray position along the ray
+      float currentRayDistance = nextGridDistance;
+      float rayX = startX + rayDirX * currentRayDistance;
+      float rayY = startY + rayDirY * currentRayDistance;
+
+      for (auto *obj : objects) {
+        // Skip if object is behind us (dot product negative)
+        float toObjX = obj->getX() - startX;
+        float toObjY = obj->getY() - startY;
+        float dotProduct = toObjX * rayDirX + toObjY * rayDirY;
+
+        if (dotProduct <= epsilon)
+          continue; // Object is behind ray
+
+        // Calculate perpendicular distance from ray to object center
+        float perpDistance = fabs(toObjX * rayDirY - toObjY * rayDirX);
+
+        if (perpDistance < obj->getRadius()) {
+          // Ray hits the object!
+          // Calculate actual distance to intersection point
+          float intersectDistance =
+              dotProduct - sqrt(obj->getRadius() * obj->getRadius() -
+                                perpDistance * perpDistance);
+
+          // Ensure intersection is in front of ray and closer than current
+          // closest
+          if (intersectDistance > epsilon &&
+              intersectDistance < closestObjectDistance &&
+              intersectDistance <= currentRayDistance) {
+
+            closestObjectDistance = intersectDistance;
+            closestObject = obj;
+            objectHit = true;
+          }
+        }
+      }
+    }
+
+    // If we hit an object that's closer than the next grid line, break
+    if (objectHit && closestObjectDistance <= nextGridDistance + epsilon) {
+      hit = 1;
+      hitDistance = closestObjectDistance;
+      break;
+    }
+
+    // Continue with DDA stepping
+    if (sideDistX < sideDistY) {
+      sideDistX += deltaDistX;
+      mapX += stepX;
+      side = 0;
+    } else {
+      sideDistY += deltaDistY;
+      mapY += stepY;
+      side = 1;
+    }
+
+    // Check for wall hits
+    if (mapX < 0 || mapX >= this->mapWidth || mapY < 0 ||
+        mapY >= this->mapHeight) {
+      hit = 1;
+      hitDistance = viewDepth;
+    } else if (this->map[mapY * this->mapWidth + mapX] == '#') {
+      hit = 1;
+
+      if (side == 0) {
+        hitDistance = (mapX - startX + (1 - stepX) / 2) / rayDirX;
+      } else {
+        hitDistance = (mapY - startY + (1 - stepY) / 2) / rayDirY;
+      }
+
+      if (hitDistance <= 0 || !std::isfinite(hitDistance)) {
+        hitDistance = viewDepth;
+      }
+
+      // If we have a closer object hit, use that instead
+      if (objectHit && closestObjectDistance < hitDistance) {
+        hitDistance = closestObjectDistance;
+        break;
+      }
+
+      vector<pair<float, float>> p;
+      for (int tx = 0; tx < 2; tx++) {
+        for (int ty = 0; ty < 2; ty++) {
+          float vy = (float)mapY + ty - startY;
+          float vx = (float)mapX + tx - startX;
+          float d = sqrt(vx * vx + vy * vy);
+          if (d > epsilon) {
+            float dot = (rayDirX * vx / d) + (rayDirY * vy / d);
+            dot = std::max(-1.0f, std::min(1.0f, dot));
+            p.push_back(make_pair(d, dot));
+          }
+        }
+      }
+
+      if (p.size() >= 3) {
+        sort(p.begin(), p.end(),
+             [](const pair<float, float> &left,
+                const pair<float, float> &right) {
+               return left.first < right.first;
+             });
+
+        float fBound = 0.005;
+        if (acos(p.at(0).second) < fBound)
+          boundary = true;
+        if (acos(p.at(1).second) < fBound)
+          boundary = true;
+        if (acos(p.at(2).second) < fBound)
+          boundary = true;
+      }
+    }
+
+    // Check if we've passed any object without hitting it
+    // (object might be between current and next grid line)
+    if (!objectHit && objects.size() > 0) {
+      // Calculate ray position at middle of current step
+      float stepProgress = 0.5f; // Check halfway through the step
+      float checkDistance =
+          nextGridDistance +
+          stepProgress * (willStepX ? deltaDistX : deltaDistY);
+      float checkX = startX + rayDirX * checkDistance;
+      float checkY = startY + rayDirY * checkDistance;
+
+      for (auto *obj : objects) {
+        float toObjX = obj->getX() - startX;
+        float toObjY = obj->getY() - startY;
+        float dotProduct = toObjX * rayDirX + toObjY * rayDirY;
+
+        if (dotProduct <= epsilon)
+          continue;
+
+        // Check if object is within this step segment
+        if (dotProduct > nextGridDistance - deltaDistX &&
+            dotProduct < nextGridDistance) {
+
+          float perpDistance = fabs(toObjX * rayDirY - toObjY * rayDirX);
+
+          if (perpDistance < obj->getRadius()) {
+            float intersectDistance =
+                dotProduct - sqrt(obj->getRadius() * obj->getRadius() -
+                                  perpDistance * perpDistance);
+
+            if (intersectDistance > epsilon &&
+                intersectDistance < closestObjectDistance) {
+
+              closestObjectDistance = intersectDistance;
+              closestObject = obj;
+              objectHit = true;
+
+              // If object is closer than wall, break now
+              if (closestObjectDistance < hitDistance) {
+                hit = 1;
+                hitDistance = closestObjectDistance;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (objectHit && hit == 1) {
+        break;
+      }
+    }
+  }
+
+  // Handle case where object is hit but loop completed without setting hit
+  if (!hit && objectHit && closestObjectDistance < viewDepth) {
+    hit = 1;
+    hitDistance = closestObjectDistance;
+  }
+
+  // Ensure distance is valid
+  float finalDistance = std::max(epsilon, std::min(viewDepth, hitDistance));
+  RayHitType hitResult;
+
+  if (hit) {
+    if (objectHit && closestObject != nullptr) {
+      hitResult = RayHitType::OBJECT;
+      // Store reference to hit object if RaycastResult has that field
+    } else if (boundary) {
+      hitResult = RayHitType::BOUNDARY;
+    } else {
+      hitResult = RayHitType::WALL;
+    }
+  } else {
+    hitResult = RayHitType::NONE;
+    finalDistance = viewDepth;
+  }
+
+  return RaycastResult{.hitType = hitResult,
+                       .finalDistance = finalDistance,
+                       .hitObject = closestObject};
 }

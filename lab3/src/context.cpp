@@ -1,9 +1,10 @@
 #include "context.h"
+#include "objects/enemy.h"
+#include "objects/player.h"
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 
-#define FILE_READING_LINE_SIZE
 #define GRADIENT " .-:*+=%#@"
 
 using namespace std;
@@ -90,18 +91,23 @@ Context::readObjectsFromFile(string map_file_name) {
 
     istringstream object_stream(line);
     object_stream >> typeString;
-
-    string x_label, y_label, angle_label, radius_label, visible_label,
-        color_label;
-    object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
-        radius_label >> radius >> visible_label >> visible_int >> color_label >>
-        R >> G >> B;
-    Color color = {R, G, B};
-    bool visible = (visible_int == 1);
+    if (typeString == "untyped") {
+      string x_label, y_label, angle_label, radius_label, visible_label,
+          color_label;
+      object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
+          radius_label >> radius >> visible_label >> visible_int >>
+          color_label >> R >> G >> B;
+      Color color = {R, G, B};
+      bool visible = (visible_int == 1);
+    } else {
+      string x_label, y_label, angle_label, radius_label, visible_label,
+          color_label;
+      object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle;
+    }
     if (typeString == "player") {
-      objects.emplace_back(make_unique<Player>(x, y, angle, radius));
+      objects.emplace_back(make_unique<Player>(x, y, angle));
     } else if (typeString == "enemy") {
-      // object = ...
+      objects.emplace_back(make_unique<Enemy>(x, y, angle));
     } else if (typeString == "endpoint") {
       // object = ...
     } else {
@@ -128,7 +134,7 @@ RunningState Context::update() {
   }
   if (this->inputManager.checkForPauseAndResume()) {
     this->isPaused = !this->isPaused;
-    //cout << "PAUSED" << endl;
+    // cout << "PAUSED" << endl;
   }
   if (this->isPaused == false) {
     for (auto &object : this->objects) {
@@ -142,12 +148,12 @@ RunningState Context::update() {
   } else {
     // pause logic i guess
   }
-  vector<GameObject*> rawObjects;
-  for (auto& obj : objects) {
+  vector<GameObject *> rawObjects;
+  for (auto &obj : objects) {
     rawObjects.push_back(obj.get());
   }
-  Frame frame = this->envRenderer.render(viewX, viewY, viewAngle, this->map,
-                                         rawObjects);
+  Frame frame =
+      this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
   this->terminalDrawer.draw(frame, this->elapsedSec);
   return RUNNING;
 }

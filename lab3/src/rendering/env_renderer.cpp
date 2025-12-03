@@ -558,7 +558,8 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
         (viewAngle - FOV / 2.0f) + ((float)x / (float)this->screenWidth) * FOV;
 
     // Cast ray and get results
-    RaycastResult result = map.castRay(viewX, viewY, rayAngle, this->viewDepth);
+    RaycastResult result =
+        map.castRay(viewX, viewY, rayAngle, this->viewDepth, objects);
 
     // Calculate line height
     int lineHeight = 2 * (int)(this->screenHeight / result.finalDistance);
@@ -571,10 +572,11 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
 
     // Calculate value based on distance
     double value = 0.0;
-    if (result.hit && result.finalDistance < this->viewDepth) {
+    if (result.hitType != RayHitType::NONE &&
+        result.finalDistance < this->viewDepth) {
       value = 1.0f - (result.finalDistance / this->viewDepth);
       value = std::max(0.0, std::min(1.0, value));
-      if (result.boundary) {
+      if (result.hitType == RayHitType::BOUNDARY) {
         value = std::max(0.0, value - 0.3);
       }
     }
@@ -583,14 +585,18 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
     for (int y = 0; y < this->screenHeight; y++) {
       if (y >= drawStart && y <= drawEnd) {
         frame.valueMatrix[y][x] = value;
-        if (result.boundary) {
+        if (result.hitType == RayHitType::BOUNDARY) {
           frame.redMatrix[y][x] = map.getBoundaryColor().R;
           frame.greenMatrix[y][x] = map.getBoundaryColor().G;
           frame.blueMatrix[y][x] = map.getBoundaryColor().B;
-        } else {
+        } else if (result.hitType == RayHitType::WALL) {
           frame.redMatrix[y][x] = map.getWallColor().R;
           frame.greenMatrix[y][x] = map.getWallColor().G;
           frame.blueMatrix[y][x] = map.getWallColor().B;
+        } else if (result.hitType == RayHitType::OBJECT) {
+          frame.redMatrix[y][x] = result.hitObject->getColor().R;
+          frame.greenMatrix[y][x] = result.hitObject->getColor().G;
+          frame.blueMatrix[y][x] = result.hitObject->getColor().B;
         }
       } else {
         // Ceiling or floor

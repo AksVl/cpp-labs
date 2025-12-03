@@ -10,9 +10,6 @@ void Player::update(Context *context) {
       float currentMoveSpeed = this->moveSpeed * context->getElapsedSec();
       float currentRotationSpeed =
           this->rotationSpeed * context->getElapsedSec();
-      if (isRotationSpeedMultiplied) {
-        currentRotationSpeed *= this->rotationSpeedMultiplier;
-      }
       float newX = this->x;
       float newY = this->y;
 

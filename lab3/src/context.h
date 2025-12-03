@@ -2,7 +2,6 @@
 #include "input/input_manager.h"
 #include "map/map.h"
 #include "objects/game_object.h"
-#include "objects/player.h"
 #include "rendering/env_renderer.h"
 #include "rendering/terminal_drawer.h"
 
@@ -57,11 +56,11 @@ public:
   readObjectsFromFile(std::string map_file_name);
   Map readMapFromFile(std::string map_file_name);
 
-  EnvRenderer getEnvRenderer() { return this->envRenderer; }
-  TerminalDrawer getTerminalDrawer() { return this->terminalDrawer; }
-  InputManager& getInputManager() { return this->inputManager; }
+  EnvRenderer &getEnvRenderer() { return this->envRenderer; }
+  TerminalDrawer &getTerminalDrawer() { return this->terminalDrawer; }
+  InputManager &getInputManager() { return this->inputManager; }
   Map getMap() { return this->map; }
-  std::vector<std::unique_ptr<GameObject>>& getObjects() {
+  std::vector<std::unique_ptr<GameObject>> &getObjects() {
     return this->objects;
   }
   bool getIsPaused() { return this->isPaused; }

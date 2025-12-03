@@ -1,12 +1,16 @@
 #pragma once
 
+#include "../objects/game_object.h"
 #include "../rendering/color.h"
 #include <string>
+#include <vector>
+
+typedef enum RayHitType { NONE, WALL, BOUNDARY, OBJECT } RayHitType;
 
 typedef struct RaycastResult {
-  bool hit;
-  bool boundary;
+  RayHitType hitType;
   float finalDistance;
+  GameObject *hitObject;
 } RaycastResult;
 
 class Map {
@@ -32,8 +36,12 @@ public:
 
   bool checkIfPositionIsWall(float x, float y);
 
+  RaycastResult castRayMapOnly(const float startX, const float startY,
+                               const float rayAngle, const float viewDepth);
+
   RaycastResult castRay(const float startX, const float startY,
-                        const float rayAngle, const float viewDepth);
+                        const float rayAngle, const float viewDepth,
+                        std::vector<GameObject *> objects);
 
 private:
   std::string map;

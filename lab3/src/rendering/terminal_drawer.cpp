@@ -91,6 +91,7 @@ void TerminalDrawer::draw(Frame frame, float elapsed) {
     }
     // std::cout << std::endl;
   }
+  std::cout << "\033[?25l";
   std::cout.flush();
   usleep(this->delay - elapsed);
 }
