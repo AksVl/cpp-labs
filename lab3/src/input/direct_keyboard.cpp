@@ -29,20 +29,15 @@ DirectKeyboard::DirectKeyboard() : fd_(-1) {
     if (fd_ >= 0)
       break;
   }
-
   if (fd_ >= 0) {
     available_ = true;
     pressed_keys_.clear();
 
-    // Configure terminal for emergency exit
     tcgetattr(STDIN_FILENO, &orig_termios_);
     struct termios raw = orig_termios_;
     raw.c_lflag &= (tcflag_t) ~(ICANON | ECHO);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
-  } else {
-    std::cerr << "Direct keyboard access unavailable. Using terminal input "
-                 "with possible delay.\n";
   }
 }
 
@@ -68,10 +63,10 @@ void DirectKeyboard::poll() {
       switch (events[i].value) {
       case 1:
         pressed_keys_.insert(events[i].code);
-        break; // Key press
+        break;
       case 0:
         pressed_keys_.erase(events[i].code);
-        break; // Key release
+        break;
       }
     }
   }
@@ -83,5 +78,5 @@ bool DirectKeyboard::isKeyPressed(unsigned short linux_keycode) const {
 
 bool DirectKeyboard::shouldQuit() {
   char c;
-  return (read(STDIN_FILENO, &c, 1) > 0 &&  (c == 't' || c == 'T'));
+  return (read(STDIN_FILENO, &c, 1) > 0 && (c == 't' || c == 'T'));
 }

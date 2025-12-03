@@ -30,10 +30,11 @@ MAP:
 #..............#
 #..............#
 ################
-wall: 200 200 0
+wall: 0 0 200
 boundary: 200 200 200
 
 OBJECTS:
-2
+3
 player x: 8.0 y: 8.0 angle: 0.0
 enemy x: 8.0 y: 15.0 angle: 0.0
+enemy x: 9.0 y: 20.0 angle: 0.0

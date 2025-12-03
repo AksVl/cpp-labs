@@ -11,12 +11,14 @@ public:
   GameObject() {}
 
   GameObject(ObjectType type, float x, float y, float angle, float radius,
-             bool visible, Color color) {
+             float height, float heightOffset, bool visible, Color color) {
     this->type = type;
     this->x = x;
     this->y = y;
     this->angle = angle;
     this->radius = radius;
+    this->height = height;
+    this->heightOffset = heightOffset;
     this->visible = visible;
     this->color = color;
   }
@@ -36,11 +38,13 @@ public:
   float getY() { return this->y; }
   float getAngle() { return this->angle; }
   float getRadius() { return this->radius; }
+  float getHeight() { return this->height; }
+  float getHeightOffset() { return this->heightOffset; }
   Color getColor() { return this->color; }
 
   virtual void update(Context *context) = 0;
 
-  GameObject getCollidingObject(Context *context);
+  GameObject *getCollidingObject(Context *context);
 
 protected:
   ObjectType type;
@@ -48,6 +52,8 @@ protected:
   float y;
   float angle;
   float radius;
+  float height;
+  float heightOffset;
   bool visible;
   Color color;
 };

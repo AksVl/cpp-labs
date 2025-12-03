@@ -484,11 +484,11 @@ EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
 //     }
 
 //     // Ensure distance is valid
-//     float finalDistance =
+//     float distanceToMap =
 //         std::max(epsilon, std::min(this->viewDepth, hitDistance));
 
 //     // Calculate line height - SAME FOR BOTH WALLS AND ENEMIES
-//     int lineHeight = 2 * (int)(this->screenHeight / finalDistance);
+//     int lineHeight = 2 * (int)(this->screenHeight / distanceToMap);
 
 //     // Calculate draw start and end - SAME FOR BOTH WALLS AND ENEMIES
 //     int drawStart = -lineHeight / 2 + this->screenHeight / 2;
@@ -498,8 +498,8 @@ EnvRenderer::EnvRenderer(int screenWidth, int screenHeight, float fov,
 
 //     // Calculate value based on distance - SAME FOR BOTH WALLS AND ENEMIES
 //     double value = 0.0;
-//     if (hit && finalDistance < this->viewDepth) {
-//       value = 1.0f - (finalDistance / this->viewDepth);
+//     if (hit && distanceToMap < this->viewDepth) {
+//       value = 1.0f - (distanceToMap / this->viewDepth);
 //       value = std::max(0.0, std::min(1.0, value));
 //       if (boundary && !hitEnemy) {
 //         value = std::max(0.0, value - 0.3);
@@ -558,12 +558,24 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
         (viewAngle - FOV / 2.0f) + ((float)x / (float)this->screenWidth) * FOV;
 
     // Cast ray and get results
-    RaycastResult result =
-        map.castRay(viewX, viewY, rayAngle, this->viewDepth, objects);
+    DoubleRayscastResult result =
+        map.castDoubleRay(viewX, viewY, rayAngle, this->viewDepth, objects);
 
     // Calculate line height
-    int lineHeight = 2 * (int)(this->screenHeight / result.finalDistance);
-
+    int lineHeight = 2 * (int)(this->screenHeight / result.distanceToMap);
+    int objectLineHeight = 0;
+    int objectDrawStart = 0;
+    int objectDrawEnd = 0;
+    if (result.hitObject != nullptr) {
+      objectLineHeight = result.hitObject->getHeight() *
+                         (int)(this->screenHeight / result.distanceToObject);
+      objectDrawStart = -objectLineHeight / 2 + this->screenHeight / 2;
+      objectDrawStart = std::max(0, objectDrawStart) -
+                        result.hitObject->getHeightOffset() * objectLineHeight;
+      objectDrawEnd = objectLineHeight / 2 + this->screenHeight / 2;
+      objectDrawEnd = std::min(this->screenHeight - 1, objectDrawEnd) -
+                      result.hitObject->getHeightOffset() * objectLineHeight;
+    }
     // Calculate draw start and end
     int drawStart = -lineHeight / 2 + this->screenHeight / 2;
     drawStart = std::max(0, drawStart);
@@ -572,13 +584,19 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
 
     // Calculate value based on distance
     double value = 0.0;
+    double objectValue = 0.0;
     if (result.hitType != RayHitType::NONE &&
-        result.finalDistance < this->viewDepth) {
-      value = 1.0f - (result.finalDistance / this->viewDepth);
+        result.distanceToMap < this->viewDepth) {
+      value = 1.0f - (result.distanceToMap / this->viewDepth);
       value = std::max(0.0, std::min(1.0, value));
       if (result.hitType == RayHitType::BOUNDARY) {
         value = std::max(0.0, value - 0.3);
       }
+    }
+    if (result.hitType == RayHitType::OBJECT &&
+        result.distanceToObject < this->viewDepth) {
+      objectValue = 1.0f - (result.distanceToObject / this->viewDepth);
+      objectValue = std::max(0.0, std::min(1.0, objectValue));
     }
 
     // Draw the vertical strip
@@ -589,18 +607,23 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
           frame.redMatrix[y][x] = map.getBoundaryColor().R;
           frame.greenMatrix[y][x] = map.getBoundaryColor().G;
           frame.blueMatrix[y][x] = map.getBoundaryColor().B;
-        } else if (result.hitType == RayHitType::WALL) {
+        } else if (result.hitType == RayHitType::WALL ||
+                   result.hitType == RayHitType::OBJECT) {
           frame.redMatrix[y][x] = map.getWallColor().R;
           frame.greenMatrix[y][x] = map.getWallColor().G;
           frame.blueMatrix[y][x] = map.getWallColor().B;
-        } else if (result.hitType == RayHitType::OBJECT) {
-          frame.redMatrix[y][x] = result.hitObject->getColor().R;
-          frame.greenMatrix[y][x] = result.hitObject->getColor().G;
-          frame.blueMatrix[y][x] = result.hitObject->getColor().B;
         }
       } else {
         // Ceiling or floor
         frame.valueMatrix[y][x] = 0.0;
+      }
+      if (result.hitType == RayHitType::OBJECT) {
+        if (y >= objectDrawStart && y <= objectDrawEnd) {
+          frame.valueMatrix[y][x] = objectValue;
+          frame.redMatrix[y][x] = result.hitObject->getColor().R;
+          frame.greenMatrix[y][x] = result.hitObject->getColor().G;
+          frame.blueMatrix[y][x] = result.hitObject->getColor().B;
+        }
       }
     }
   }
