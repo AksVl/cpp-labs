@@ -569,12 +569,17 @@ Frame EnvRenderer::render(float viewX, float viewY, float viewAngle, Map map,
     if (result.hitObject != nullptr) {
       objectLineHeight = result.hitObject->getHeight() *
                          (int)(this->screenHeight / result.distanceToObject);
-      objectDrawStart = -objectLineHeight / 2 + this->screenHeight / 2;
-      objectDrawStart = std::max(0, objectDrawStart) -
-                        result.hitObject->getHeightOffset() * objectLineHeight;
-      objectDrawEnd = objectLineHeight / 2 + this->screenHeight / 2;
-      objectDrawEnd = std::min(this->screenHeight - 1, objectDrawEnd) -
-                      result.hitObject->getHeightOffset() * objectLineHeight;
+
+      int objectBaseY = this->screenHeight / 2;
+
+      float heightOffsetScreen = result.hitObject->getHeightOffset() *
+                                 this->screenHeight / result.distanceToObject;
+
+      objectDrawStart = objectBaseY - objectLineHeight / 2 - heightOffsetScreen;
+      objectDrawStart = std::max(0, objectDrawStart);
+
+      objectDrawEnd = objectBaseY + objectLineHeight / 2 - heightOffsetScreen;
+      objectDrawEnd = std::min(this->screenHeight - 1, objectDrawEnd);
     }
     // Calculate draw start and end
     int drawStart = -lineHeight / 2 + this->screenHeight / 2;
