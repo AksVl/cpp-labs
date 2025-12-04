@@ -18,7 +18,7 @@ Context::Context(string map_file_name)
   this->envRenderer = EnvRenderer(screenWidth, screenHeight, FOV, DEPTH);
   this->terminalDrawer =
       TerminalDrawer(screenWidth, screenHeight, DELAY_BETWEEN_DRAWER_FRAMES);
-  this->terminalDrawer.SetGradient(GRADIENT);
+  this->terminalDrawer.setGradient(GRADIENT);
   this->map = this->readMapFromFile(map_file_name);
   this->objects = this->readObjectsFromFile(map_file_name);
   this->timepoint = chrono::high_resolution_clock::now();
@@ -147,7 +147,6 @@ void Context::applyObjectBuffers() {
 }
 
 RunningState Context::update() {
-  float viewX, viewY, viewAngle;
   this->applyObjectBuffers();
   auto old_timepoint = this->timepoint;
   this->timepoint = chrono::system_clock::now();
@@ -161,6 +160,9 @@ RunningState Context::update() {
     this->isPaused = !this->isPaused;
     // cout << "PAUSED" << endl;
   }
+  float viewX, viewY, viewAngle;
+  int health;
+  UIwindow ui;
   if (this->isPaused == false) {
     for (auto &object : this->objects) {
       object->update(this);
@@ -168,33 +170,37 @@ RunningState Context::update() {
         viewX = object->getX();
         viewY = object->getY();
         viewAngle = object->getAngle();
+        Player *player = dynamic_cast<Player *>(object.get());
+        health = player->getHealth();
       }
     }
+    ui = this->terminalDrawer.constructInGameUI(health);
   } else {
+    ui = this->terminalDrawer.constructPauseUI();
     // pause logic i guess
   }
   vector<GameObject *> rawObjects;
   for (auto &obj : objects) {
     rawObjects.push_back(obj.get());
-    string type;
-    switch (obj->getType()) {
-    case PLAYER:
-      type = "player";
-      break;
-    case ENEMY:
-      type = "enemy";
-      break;
-    case PROJECTILE:
-      type = "projectile";
-      break;
-    default:
-      type = "unknown";
-    }
-    //cout << type << " ";
+    // string type;
+    // switch (obj->getType()) {
+    // case PLAYER:
+    //   type = "player";
+    //   break;
+    // case ENEMY:
+    //   type = "enemy";
+    //   break;
+    // case PROJECTILE:
+    //   type = "projectile";
+    //   break;
+    // default:
+    //   type = "unknown";
+    // }
+    // cout << type << " ";
   }
-  //cout << endl;
+  // cout << endl;
   Frame frame =
       this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
-  this->terminalDrawer.draw(frame, this->elapsedSec);
+  this->terminalDrawer.drawWithUI(frame, this->elapsedSec, ui);
   return RUNNING;
 }

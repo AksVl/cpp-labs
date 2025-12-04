@@ -31,8 +31,10 @@ public:
   ~TerminalDrawer();
   int getWidth();
   int getHeight();
-  void SetGradient(std::string gradient);
-  void SetUIColor(Color color);
+  void setGradient(std::string gradient);
+  void setUIColor(Color color);
+  UIwindow constructInGameUI(int health);
+  UIwindow constructPauseUI();
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
   void drawWithUI(Frame frame, float elapsed, UIwindow ui);

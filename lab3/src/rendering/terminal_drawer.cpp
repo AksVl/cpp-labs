@@ -7,31 +7,52 @@
 #include <unordered_map>
 #include <vector>
 
+#define DEFAULT_UI_COLOR_R 255
+#define DEFAULT_UI_COLOR_G 255
+#define DEFAULT_UI_COLOR_B 255
+
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
-  //system("stty raw");
-  // initscr();
-  // start_color();
+  // system("stty raw");
+  //  initscr();
+  //  start_color();
   this->width = width;
   this->height = height;
   this->delay = delay;
+  setUIColor({DEFAULT_UI_COLOR_R, DEFAULT_UI_COLOR_G, DEFAULT_UI_COLOR_B});
 }
 
 TerminalDrawer::~TerminalDrawer() {
   std::cout << "\033[?25h";
-  //system("stty cooked");
-  // endwin();
+  // system("stty cooked");
+  //  endwin();
 }
 
 int TerminalDrawer::getWidth() { return width; }
 
 int TerminalDrawer::getHeight() { return height; }
 
-void TerminalDrawer::SetGradient(std::string gradient) {
+void TerminalDrawer::setGradient(std::string gradient) {
   this->gradient = gradient;
   this->gradientSize = gradient.size();
 }
 
-void TerminalDrawer::SetUIColor(Color color) { this->uiColor = color; }
+void TerminalDrawer::setUIColor(Color color) { this->uiColor = color; }
+
+UIwindow TerminalDrawer::constructInGameUI(int health) {
+  UIwindow ui;
+  ui.width = this->width;
+  ui.height = 1;
+  ui.message = "HEALTH : " + std::to_string(health);
+  return ui;
+}
+
+UIwindow TerminalDrawer::constructPauseUI() {
+  UIwindow ui;
+  ui.width = this->width;
+  ui.height = 1;
+  ui.message = "PAUSED";
+  return ui;
+}
 
 void TerminalDrawer::draw(std::vector<std::vector<double>> shade_matrix,
                           float elapsed) {
@@ -223,7 +244,7 @@ void TerminalDrawer::getTerminalSize(int &width, int &height) {
 }
 
 std::string TerminalDrawer::getUIMessageScreen(int width, int height,
-                                        std::string message) {
+                                               std::string message) {
   std::string screenMessage;
   for (int i = 0; i < (width * height) / 2 - (width / 2 + (message.size() / 2));
        i++) {
