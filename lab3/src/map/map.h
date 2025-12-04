@@ -20,6 +20,12 @@ typedef struct DoubleRayscastResult {
   GameObject *hitObject = nullptr;
 } DoubleRayscastResult;
 
+typedef struct VectorRaycastResult {
+  RayHitType hitType;
+  float distanceToMap;
+  std::vector<std::pair<GameObject *, float>> objectHits;
+} VectorRaycastResult;
+
 class Map {
 public:
   Map(std::string map, int mapWidth, int mapHeight, Color wallColor,
@@ -54,6 +60,10 @@ public:
                                      const float rayAngle,
                                      const float viewDepth,
                                      const std::vector<GameObject *> objects);
+
+  VectorRaycastResult castVectorRay(const float startX, const float startY,
+                                    const float rayAngle, const float viewDepth,
+                                    const std::vector<GameObject *> objects);
 
 private:
   std::string map;

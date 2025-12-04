@@ -662,3 +662,243 @@ Map::castDoubleRay(const float startX, const float startY, const float rayAngle,
                               .distanceToObject = objectDistance,
                               .hitObject = hitObject};
 }
+
+VectorRaycastResult
+Map::castVectorRay(const float startX, const float startY, const float rayAngle,
+                   const float viewDepth,
+                   const std::vector<GameObject *> objects) {
+  const float epsilon = 0.0001f;
+  float rayDirX = sinf(rayAngle);
+  float rayDirY = cosf(rayAngle);
+
+  int mapX = (int)startX;
+  int mapY = (int)startY;
+
+  float sideDistX;
+  float sideDistY;
+
+  float deltaDistX = (fabs(rayDirX) < epsilon) ? 1e30 : fabs(1 / rayDirX);
+  float deltaDistY = (fabs(rayDirY) < epsilon) ? 1e30 : fabs(1 / rayDirY);
+
+  int stepX;
+  int stepY;
+
+  int hit = 0;
+  bool boundary = false;
+  int side;
+  float wallDistance = viewDepth;
+
+  if (rayDirX < 0) {
+    stepX = -1;
+    sideDistX = (startX - mapX) * deltaDistX;
+  } else {
+    stepX = 1;
+    sideDistX = (mapX + 1.0f - startX) * deltaDistX;
+  }
+  if (rayDirY < 0) {
+    stepY = -1;
+    sideDistY = (startY - mapY) * deltaDistY;
+  } else {
+    stepY = 1;
+    sideDistY = (mapY + 1.0f - startY) * deltaDistY;
+  }
+
+  int maxSteps = (this->mapWidth + this->mapHeight) * 2;
+  int steps = 0;
+
+  // Vector to store all object hits along the ray
+  std::vector<std::pair<GameObject *, float>> objectHits;
+
+  // Track which objects have been hit to avoid duplicates
+  std::vector<GameObject *> hitObjects;
+
+  // Current ray position for object checking
+  float currentRayDistance = 0.0f;
+
+  while (hit == 0 && steps < maxSteps) {
+    steps++;
+
+    // Calculate distance to next grid line
+    float nextGridDistance = (sideDistX < sideDistY) ? sideDistX : sideDistY;
+    bool willStepX = (sideDistX < sideDistY);
+
+    // Check for objects in the current segment [currentRayDistance,
+    // nextGridDistance]
+    if (!objects.empty()) {
+      for (auto *obj : objects) {
+        // Skip if object has already been hit
+        bool alreadyHit = false;
+        for (auto hitObj : hitObjects) {
+          if (hitObj == obj) {
+            alreadyHit = true;
+            break;
+          }
+        }
+        if (alreadyHit)
+          continue;
+
+        // Check if object is in front of the ray
+        float toObjX = obj->getX() - startX;
+        float toObjY = obj->getY() - startY;
+        float dotProduct = toObjX * rayDirX + toObjY * rayDirY;
+
+        if (dotProduct <= epsilon)
+          continue; // Object is behind
+
+        // Check if object is within current segment
+        if (dotProduct >= currentRayDistance &&
+            dotProduct <= nextGridDistance + deltaDistX) {
+          // Calculate perpendicular distance from ray to object center
+          float perpDistance = fabs(toObjX * rayDirY - toObjY * rayDirX);
+
+          if (perpDistance < obj->getRadius()) {
+            // Ray hits the object!
+            // Calculate actual intersection distance
+            float intersectDistance =
+                dotProduct - sqrt(obj->getRadius() * obj->getRadius() -
+                                  perpDistance * perpDistance);
+
+            // Ensure intersection is in front of ray and within current segment
+            if (intersectDistance > epsilon &&
+                intersectDistance >= currentRayDistance &&
+                intersectDistance <= nextGridDistance + deltaDistX) {
+              float xDistToObject = obj->getX() - startX;
+              float yDistToObject = obj->getY() - startY;
+              float distanceToObject = sqrt(xDistToObject * xDistToObject +
+                                            yDistToObject * yDistToObject);
+              intersectDistance = distanceToObject;
+              // Add to object hits list
+              objectHits.push_back(std::make_pair(obj, intersectDistance));
+              hitObjects.push_back(obj);
+
+              // Continue ray from just beyond the object (small epsilon)
+              // Move ray origin to just past the object to continue tracing
+              float advance = epsilon * 2.0f;
+              float newStartX =
+                  startX + rayDirX * (intersectDistance + advance);
+              float newStartY =
+                  startY + rayDirY * (intersectDistance + advance);
+
+              // Check if we've moved into a wall
+              int newMapX = (int)newStartX;
+              int newMapY = (int)newStartY;
+
+              if (newMapX < 0 || newMapX >= this->mapWidth || newMapY < 0 ||
+                  newMapY >= this->mapHeight ||
+                  this->map[newMapY * this->mapWidth + newMapX] == '#') {
+                // Hit a wall immediately after object
+                hit = 1;
+                wallDistance = intersectDistance + advance;
+                break;
+              }
+
+              // Continue ray tracing from new position
+              // We need to restart the DDA from this new position
+              // For simplicity, we'll continue with current DDA but adjust
+              // distances Alternatively, we could recursively call
+              // castVectorRay For now, we'll just continue and let the object
+              // be transparent Objects behind this one will still be detected
+            }
+          }
+        }
+      }
+    }
+
+    // Step to next grid cell
+    if (sideDistX < sideDistY) {
+      sideDistX += deltaDistX;
+      mapX += stepX;
+      side = 0;
+    } else {
+      sideDistY += deltaDistY;
+      mapY += stepY;
+      side = 1;
+    }
+
+    currentRayDistance = nextGridDistance;
+
+    // Check for wall hits
+    if (mapX < 0 || mapX >= this->mapWidth || mapY < 0 ||
+        mapY >= this->mapHeight) {
+      hit = 1;
+      wallDistance = viewDepth;
+    } else if (this->map[mapY * this->mapWidth + mapX] == '#') {
+      hit = 1;
+
+      if (side == 0) {
+        wallDistance = (mapX - startX + (1 - stepX) / 2) / rayDirX;
+      } else {
+        wallDistance = (mapY - startY + (1 - stepY) / 2) / rayDirY;
+      }
+
+      if (wallDistance <= 0 || !std::isfinite(wallDistance)) {
+        wallDistance = viewDepth;
+      }
+
+      // Boundary detection (optional, can be skipped for this function)
+      vector<pair<float, float>> p;
+      for (int tx = 0; tx < 2; tx++) {
+        for (int ty = 0; ty < 2; ty++) {
+          float vy = (float)mapY + ty - startY;
+          float vx = (float)mapX + tx - startX;
+          float d = sqrt(vx * vx + vy * vy);
+          if (d > epsilon) {
+            float dot = (rayDirX * vx / d) + (rayDirY * vy / d);
+            dot = std::max(-1.0f, std::min(1.0f, dot));
+            p.push_back(make_pair(d, dot));
+          }
+        }
+      }
+
+      if (p.size() >= 3) {
+        sort(p.begin(), p.end(),
+             [](const pair<float, float> &left,
+                const pair<float, float> &right) {
+               return left.first < right.first;
+             });
+
+        float fBound = 0.005;
+        if (acos(p.at(0).second) < fBound)
+          boundary = true;
+        if (acos(p.at(1).second) < fBound)
+          boundary = true;
+        if (acos(p.at(2).second) < fBound)
+          boundary = true;
+      }
+    }
+  }
+
+  // Ensure wall distance is valid
+  wallDistance = std::max(epsilon, std::min(viewDepth, wallDistance));
+
+  // Sort object hits by distance (closest first)
+  std::sort(objectHits.begin(), objectHits.end(),
+            [](const std::pair<GameObject *, float> &a,
+               const std::pair<GameObject *, float> &b) {
+              return a.second < b.second;
+            });
+
+  // Filter out objects that are beyond the wall
+  std::vector<std::pair<GameObject *, float>> filteredHits;
+  for (const auto &hit : objectHits) {
+    if (hit.second < wallDistance - epsilon) {
+      filteredHits.push_back(hit);
+    }
+  }
+
+  RayHitType hitResult;
+  if (hit) {
+    if (boundary) {
+      hitResult = RayHitType::BOUNDARY;
+    } else {
+      hitResult = RayHitType::WALL;
+    }
+  } else {
+    hitResult = RayHitType::NONE;
+    wallDistance = viewDepth;
+  }
+
+  return VectorRaycastResult{.hitType = hitResult,
+                             .distanceToMap = wallDistance,
+                             .objectHits = filteredHits};
+}
