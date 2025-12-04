@@ -35,6 +35,7 @@ public:
   void setUIColor(Color color);
   UIwindow constructInGameUI(int health);
   UIwindow constructPauseUI();
+  void drawGameOverScreen();
   void draw(std::vector<std::vector<double>>, float elapsed);
   void draw(Frame frame, float elapsed);
   void drawWithUI(Frame frame, float elapsed, UIwindow ui);

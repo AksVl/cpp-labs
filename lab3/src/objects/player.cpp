@@ -4,7 +4,12 @@
 
 #include <cmath>
 
+#define SPAWN_PROJECTILE_DELTA 0.25f
+
 void Player::update(Context *context) {
+  if (this->health <= 0) {
+    context->removeObject(this);
+  }
   bool isRotationSpeedMultiplied = false;
   bool allowShoot = true;
   if (this->shootTimer < SHOOT_DELAY) {
@@ -61,10 +66,26 @@ void Player::update(Context *context) {
   }
 }
 
-void Player::takeDamage(int damage) {}
+void Player::reactOnCollision(GameObject *object) {
+  if (object->getType() == PROJECTILE) {
+    Projectile *projectile = static_cast<Projectile *>(object);
+    this->takeDamage(projectile->getDamage());
+  }
+}
+
+void Player::takeDamage(int damage) {
+  this->health -= damage;
+  if (this->health < 0) {
+    this->health = 0;
+  }
+}
 
 void Player::shoot(Context *context) {
+  float projectileX =
+      this->x + (this->radius + SPAWN_PROJECTILE_DELTA) * sinf(this->angle);
+  float projectileY =
+      this->y + (this->radius + SPAWN_PROJECTILE_DELTA) * cosf(this->angle);
   std::unique_ptr<GameObject> projectile =
-      std::make_unique<Projectile>(this->x, this->y, this->angle);
+      std::make_unique<Projectile>(projectileX, projectileY, this->angle);
   context->addObject(move(projectile));
 }

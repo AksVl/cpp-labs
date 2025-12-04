@@ -30,7 +30,7 @@ public:
 
   void update(Context *context);
 
-  void reactOnCollision(GameObject *object) {};
+  void reactOnCollision(GameObject *object);
 
 private:
   float moveSpeed;

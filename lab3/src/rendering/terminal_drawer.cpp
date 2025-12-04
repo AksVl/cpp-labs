@@ -7,14 +7,20 @@
 #include <unordered_map>
 #include <vector>
 
+#define GAME_OVER_MESSAGE "GAME OVER"
+#define GAME_OVER_MESSAGE_LENGTH 11
+#define GAME_OVER_COLOR_R 255
+#define GAME_OVER_COLOR_G 0
+#define GAME_OVER_COLOR_B 0
+
 #define DEFAULT_UI_COLOR_R 255
 #define DEFAULT_UI_COLOR_G 255
 #define DEFAULT_UI_COLOR_B 255
 
 #define HEALTH_IDICATION "HEALTH: "
-#define HEALTH_IDICATION_LENGTH 9
+#define HEALTH_IDICATION_LENGTH 8
 #define PAUSED_IDICATION "PAUSED"
-#define PAUSED_IDICATION_LENGTH 6
+#define PAUSED_IDICATION_LENGTH 7
 
 using namespace std;
 
@@ -44,6 +50,14 @@ void TerminalDrawer::setGradient(std::string gradient) {
 }
 
 void TerminalDrawer::setUIColor(Color color) { this->uiColor = color; }
+
+void TerminalDrawer::drawGameOverScreen() {
+  string padding = string((width * (height-1) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1, ' ');
+  std::cout << "\033[2J\033[H";
+  std::cout << "\033[38;2;" << GAME_OVER_COLOR_R << ";" << GAME_OVER_COLOR_G
+            << ";" << GAME_OVER_COLOR_B << "m" << padding << GAME_OVER_MESSAGE
+            << padding << std::endl;
+}
 
 UIwindow TerminalDrawer::constructInGameUI(int health) {
   UIwindow ui;

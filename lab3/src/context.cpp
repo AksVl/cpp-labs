@@ -199,6 +199,10 @@ RunningState Context::update() {
     // cout << type << " ";
   }
   // cout << endl;
+  if(health <= 0) {
+    this->terminalDrawer.drawGameOverScreen();
+    return NOT_RUNNING;
+  }
   Frame frame =
       this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
   this->terminalDrawer.drawWithUI(frame, this->elapsedSec, ui);
