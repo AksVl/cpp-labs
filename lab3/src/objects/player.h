@@ -12,6 +12,7 @@
 #define PLAYER_HEIGHT 2.0f
 #define PLAYER_HEIGHT_OFFSET 0.0f
 #define INIT_HEALTH 100
+#define SHOOT_DELAY 0.5f
 
 class Player : public GameObject {
 public:
@@ -22,6 +23,7 @@ public:
     this->rotationSpeed = ROTATION_SPEED;
     this->rotationSpeedMultiplier = ROTATION_SPEED_MULTIPLIER;
     this->health = INIT_HEALTH;
+    this->shootTimer = SHOOT_DELAY;
   }
 
   int getHealth() { return this->health; }
@@ -35,6 +37,7 @@ private:
   float rotationSpeed;
   float rotationSpeedMultiplier;
   int health;
+  float shootTimer;
 
   void takeDamage(int damage);
   void shoot(Context *context);

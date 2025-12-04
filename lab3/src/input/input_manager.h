@@ -80,7 +80,7 @@ private:
     inputs.push_back(Input(InputAction::MOVE_BACKWARD, KEY_S));
     inputs.push_back(Input(InputAction::TURN_LEFT, KEY_A));
     inputs.push_back(Input(InputAction::TURN_RIGHT, KEY_D));
-    inputs.push_back(Input(InputAction::SHOOT, KEY_SPACE, false));
+    inputs.push_back(Input(InputAction::SHOOT, KEY_SPACE));
     inputs.push_back(Input(InputAction::PAUSE, KEY_ESC, false));
     inputs.push_back(Input(InputAction::QUIT, KEY_T));
   }

@@ -6,6 +6,11 @@
 
 void Player::update(Context *context) {
   bool isRotationSpeedMultiplied = false;
+  bool allowShoot = true;
+  if (this->shootTimer < SHOOT_DELAY) {
+    this->shootTimer += context->getElapsedSec();
+    allowShoot = false;
+  }
   for (auto input : context->getInputManager().getInput()) {
     if (input.isActive) {
       float currentMoveSpeed = this->moveSpeed * context->getElapsedSec();
@@ -16,8 +21,11 @@ void Player::update(Context *context) {
 
       switch (input.name) {
       case SHOOT:
-        // std::cout << "SHOOT" << std::endl;
-        this->shoot(context);
+        if (allowShoot) {
+          // std::cout << "SHOOT" << std::endl;
+          this->shoot(context);
+          this->shootTimer = 0;
+        }
         break;
       case TURN_SLOWER:
         isRotationSpeedMultiplied = true;
