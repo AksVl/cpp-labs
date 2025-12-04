@@ -11,6 +11,13 @@
 #define DEFAULT_UI_COLOR_G 255
 #define DEFAULT_UI_COLOR_B 255
 
+#define HEALTH_IDICATION "HEALTH: "
+#define HEALTH_IDICATION_LENGTH 9
+#define PAUSED_IDICATION "PAUSED"
+#define PAUSED_IDICATION_LENGTH 6
+
+using namespace std;
+
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
   // system("stty raw");
   //  initscr();
@@ -42,7 +49,9 @@ UIwindow TerminalDrawer::constructInGameUI(int health) {
   UIwindow ui;
   ui.width = this->width;
   ui.height = 1;
-  ui.message = "HEALTH : " + std::to_string(health);
+  string message = HEALTH_IDICATION + std::to_string(health);
+  string padding = string((width - message.size()) / 2, ' ');
+  ui.message = padding + message + padding;
   return ui;
 }
 
@@ -50,7 +59,8 @@ UIwindow TerminalDrawer::constructPauseUI() {
   UIwindow ui;
   ui.width = this->width;
   ui.height = 1;
-  ui.message = "PAUSED";
+  string padding = string((width - PAUSED_IDICATION_LENGTH) / 2, ' ');
+  ui.message = padding + PAUSED_IDICATION + padding;
   return ui;
 }
 
