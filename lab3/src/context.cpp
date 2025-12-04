@@ -121,9 +121,34 @@ bool Context::checkIfPositionAllowed(float x, float y) {
   return this->map.checkIfPositionIsWall(x, y);
 }
 
-float viewX, viewY, viewAngle;
+void Context::addObject(unique_ptr<GameObject> object) {
+  this->addedObjectsBuffer.emplace_back(move(object));
+}
+
+void Context::removeObject(GameObject *object) {
+  this->removedObjectsBuffer.emplace_back(object);
+}
+
+void Context::applyObjectBuffers() {
+  for (auto &object : this->addedObjectsBuffer) {
+    this->objects.emplace_back(move(object));
+  }
+  this->addedObjectsBuffer.clear();
+  for (auto &object : this->removedObjectsBuffer) {
+    auto it = std::find_if(this->objects.begin(), this->objects.end(),
+                           [object](const std::unique_ptr<GameObject> &ptr) {
+                             return ptr.get() == object;
+                           });
+    if (it != this->objects.end()) {
+      this->objects.erase(it);
+    }
+  }
+  this->removedObjectsBuffer.clear();
+}
 
 RunningState Context::update() {
+  float viewX, viewY, viewAngle;
+  this->applyObjectBuffers();
   auto old_timepoint = this->timepoint;
   this->timepoint = chrono::system_clock::now();
   chrono::duration<float> elapsedTime = this->timepoint - old_timepoint;
@@ -151,7 +176,23 @@ RunningState Context::update() {
   vector<GameObject *> rawObjects;
   for (auto &obj : objects) {
     rawObjects.push_back(obj.get());
+    string type;
+    switch (obj->getType()) {
+    case PLAYER:
+      type = "player";
+      break;
+    case ENEMY:
+      type = "enemy";
+      break;
+    case PROJECTILE:
+      type = "projectile";
+      break;
+    default:
+      type = "unknown";
+    }
+    //cout << type << " ";
   }
+  //cout << endl;
   Frame frame =
       this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
   this->terminalDrawer.draw(frame, this->elapsedSec);

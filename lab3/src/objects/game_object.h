@@ -1,37 +1,21 @@
 #pragma once
 
 #include "../rendering/color.h"
+#include <memory>
+#include <vector>
 
 class Context;
 
-typedef enum ObjectType { PLAYER, ENEMY, ENDPOINT } ObjectType;
+typedef enum ObjectType { PLAYER, ENEMY, PROJECTILE, ENDPOINT } ObjectType;
 
 class GameObject {
 public:
   GameObject() {}
 
   GameObject(ObjectType type, float x, float y, float angle, float radius,
-             float height, float heightOffset, bool visible, Color color) {
-    this->type = type;
-    this->x = x;
-    this->y = y;
-    this->angle = angle;
-    this->radius = radius;
-    this->height = height;
-    this->heightOffset = heightOffset;
-    this->visible = visible;
-    this->color = color;
-  }
+             float height, float heightOffset, bool visible, Color color);
 
   virtual ~GameObject() {}
-
-  // Delete copy constructor and assignment operator
-  GameObject(const GameObject &) = delete;
-  GameObject &operator=(const GameObject &) = delete;
-
-  // Allow move if needed
-  GameObject(GameObject &&) = default;
-  GameObject &operator=(GameObject &&) = default;
 
   ObjectType getType() { return this->type; }
   float getX() { return this->x; }
@@ -44,7 +28,9 @@ public:
 
   virtual void update(Context *context) = 0;
 
-  GameObject *getCollidingObject(Context *context);
+  std::vector<GameObject *> getCollidingObjects(Context *context);
+
+  virtual void reactOnCollision(GameObject *object) {};
 
 protected:
   ObjectType type;

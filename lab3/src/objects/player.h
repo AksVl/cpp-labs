@@ -24,21 +24,18 @@ public:
     this->health = INIT_HEALTH;
   }
 
-  // Delete copy constructor/assignment
-  Player(const Player &) = delete;
-  Player &operator=(const Player &) = delete;
-
-  // Allow move
-  Player(Player &&) = default;
-  Player &operator=(Player &&) = default;
-
   int getHealth() { return this->health; }
 
   void update(Context *context);
+
+  void reactOnCollision(GameObject *object) {};
 
 private:
   float moveSpeed;
   float rotationSpeed;
   float rotationSpeedMultiplier;
   int health;
+
+  void takeDamage(int damage);
+  void shoot(Context *context);
 };

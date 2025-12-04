@@ -28,14 +28,6 @@ class Context {
 public:
   Context(std::string map_file_name);
 
-  // Delete copy constructor and assignment operator
-  Context(const Context &) = delete;
-  Context &operator=(const Context &) = delete;
-
-  // Keep move constructor/assignment if needed
-  Context(Context &&) = default;
-  Context &operator=(Context &&) = default;
-
   Context(std::string map_file_name, EnvRenderer envRenderer,
           TerminalDrawer terminalDrawer, InputManager inputManager) {
     this->envRenderer = envRenderer;
@@ -52,6 +44,8 @@ public:
   RunningState update();
 
   bool checkIfPositionAllowed(float x, float y);
+  void addObject(std::unique_ptr<GameObject> object);
+  void removeObject(GameObject *object);
   std::vector<std::unique_ptr<GameObject>>
   readObjectsFromFile(std::string map_file_name);
   Map readMapFromFile(std::string map_file_name);
@@ -75,7 +69,11 @@ private:
   InputManager inputManager;
   Map map;
   std::vector<std::unique_ptr<GameObject>> objects;
+  std::vector<std::unique_ptr<GameObject>> addedObjectsBuffer;
+  std::vector<GameObject *> removedObjectsBuffer;
   bool isPaused;
   std::chrono::high_resolution_clock::time_point timepoint;
   float elapsedSec;
+
+  void applyObjectBuffers();
 };

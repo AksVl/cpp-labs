@@ -5,16 +5,21 @@
 
 #define ENEMY_HEALTH 50
 #define ENEMY_RADIUS 0.24f
-#define ENEMY_HEIGHT 1.35f
+#define ENEMY_HEIGHT 1.40f
 #define ENEMY_HEIGHT_OFFSET -0.35f
 #define ENEMY_MOVE_SPEED 5.0f
 #define ENEMY_SIGHT_RADIUS 3.0f
+
+#define ENEMY_COLOR_R 255
+#define ENEMY_COLOR_G 0
+#define ENEMY_COLOR_B 0
 
 class Enemy : public GameObject {
 public:
   Enemy(float x, float y, float angle)
       : GameObject(ENEMY, x, y, angle, ENEMY_RADIUS, ENEMY_HEIGHT,
-                   ENEMY_HEIGHT_OFFSET, true, {255, 0, 0}) {
+                   ENEMY_HEIGHT_OFFSET, true,
+                   {ENEMY_COLOR_R, ENEMY_COLOR_G, ENEMY_COLOR_B}) {
     this->moveSpeed = ENEMY_MOVE_SPEED;
     this->health = ENEMY_HEALTH;
     this->sightRadius = ENEMY_SIGHT_RADIUS;
@@ -26,8 +31,11 @@ public:
 
   void update(Context *context);
 
+  void reactOnCollision(GameObject *object);
+
 private:
   float moveSpeed;
   int health;
   float sightRadius;
+  void takeDamage(int damage);
 };
