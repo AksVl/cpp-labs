@@ -17,6 +17,12 @@ GameObject::GameObject(ObjectType type, float x, float y, float angle,
   this->color = color;
 }
 
+void GameObject::update(Context *context) {
+  for (auto &object : this->getCollidingObjects(context)) {
+    this->reactOnCollision(context, object);
+  }
+}
+
 vector<GameObject *> GameObject::getCollidingObjects(Context *context) {
   vector<GameObject *> collidingObjects;
   for (auto &object : context->getObjects()) {

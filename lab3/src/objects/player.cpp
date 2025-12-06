@@ -7,6 +7,7 @@
 #define SPAWN_PROJECTILE_DELTA 0.25f
 
 void Player::update(Context *context) {
+  GameObject::update(context);
   DamagableObject::update(context);
   bool isRotationSpeedMultiplied = false;
   bool allowShoot = true;

@@ -18,9 +18,10 @@ public:
 
   int getHealth() const { return this->health; }
 
-private:
+protected:
   int health;
   void takeDamage(int damage);
   virtual void execDamageEffect() = 0;
   virtual void updateDamageEffect(Context *context) = 0;
+  virtual void onDeath(Context *context) = 0;
 };

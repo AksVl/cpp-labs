@@ -37,4 +37,5 @@ private:
   void shoot(Context *context);
   void execDamageEffect() {}
   void updateDamageEffect(Context *context) {}
+  void onDeath(Context *context) {}
 };

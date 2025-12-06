@@ -4,6 +4,7 @@
 
 void DamagableObject::update(Context *context) {
   if (this->health <= 0) {
+    onDeath(context);
     context->removeObject(this);
   }
   updateDamageEffect(context);

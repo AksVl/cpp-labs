@@ -26,11 +26,11 @@ public:
   float getHeightOffset() { return this->heightOffset; }
   Color getColor() { return this->color; }
 
-  virtual void update(Context *context) = 0;
+  virtual void update(Context *context);
 
   std::vector<GameObject *> getCollidingObjects(Context *context);
 
-  virtual void reactOnCollision(GameObject *object) {};
+  virtual void reactOnCollision(Context *context, GameObject *object) {};
 
 protected:
   ObjectType type;

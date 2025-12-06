@@ -211,5 +211,6 @@ RunningState Context::update() {
   Frame frame =
       this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
   this->terminalDrawer.drawWithUI(frame, this->elapsedSec, ui);
+  this->totalTime += this->elapsedSec;
   return RUNNING;
 }

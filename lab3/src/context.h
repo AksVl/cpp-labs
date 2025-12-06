@@ -26,6 +26,9 @@ typedef enum RunningState { RUNNING = 0, NOT_RUNNING = 1 } RunningState;
 
 class Context {
 public:
+  int fragCount;
+  float totalTime;
+
   Context(std::string map_file_name);
 
   Context(std::string map_file_name, EnvRenderer envRenderer,
@@ -38,6 +41,8 @@ public:
     this->isPaused = false;
     this->timepoint = std::chrono::high_resolution_clock::now();
     this->elapsedSec = 0.0f;
+    this->fragCount = 0;
+    this->totalTime = 0.0f;
   }
   ~Context();
 

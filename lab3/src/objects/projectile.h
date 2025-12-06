@@ -31,7 +31,7 @@ public:
 
   int getDamage() { return this->damage; }
 
-  void reactOnCollision(GameObject *object);
+  void reactOnCollision(Context *context, GameObject *object);
 
 private:
   float speed;

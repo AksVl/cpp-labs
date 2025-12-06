@@ -38,6 +38,10 @@ public:
 
   void updateDamageEffect(Context *context);
 
+  void onDeath(Context *context);
+
+  void reactOnCollision(Context *context, GameObject *object);
+
 private:
   float moveSpeed;
   float sightRadius;
