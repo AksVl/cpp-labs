@@ -7,9 +7,7 @@
 #define SPAWN_PROJECTILE_DELTA 0.25f
 
 void Player::update(Context *context) {
-  if (this->health <= 0) {
-    context->removeObject(this);
-  }
+  DamagableObject::update(context);
   bool isRotationSpeedMultiplied = false;
   bool allowShoot = true;
   if (this->shootTimer < SHOOT_DELAY) {
@@ -63,20 +61,6 @@ void Player::update(Context *context) {
         }
       }
     }
-  }
-}
-
-void Player::reactOnCollision(GameObject *object) {
-  if (object->getType() == PROJECTILE) {
-    Projectile *projectile = static_cast<Projectile *>(object);
-    this->takeDamage(projectile->getDamage());
-  }
-}
-
-void Player::takeDamage(int damage) {
-  this->health -= damage;
-  if (this->health < 0) {
-    this->health = 0;
   }
 }
 

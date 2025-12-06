@@ -26,7 +26,7 @@ using namespace std;
 
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
   // system("stty raw");
-  //  initscr();
+  // initscr();
   //  start_color();
   this->width = width;
   this->height = height;
@@ -36,7 +36,8 @@ TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
 
 TerminalDrawer::~TerminalDrawer() {
   std::cout << "\033[?25h";
-  // system("stty cooked");
+  // cout << "\033[2J\033[1;1H";
+  //  system("stty cooked");
   //  endwin();
 }
 
@@ -52,7 +53,9 @@ void TerminalDrawer::setGradient(std::string gradient) {
 void TerminalDrawer::setUIColor(Color color) { this->uiColor = color; }
 
 void TerminalDrawer::drawGameOverScreen() {
-  string padding = string((width * (height-1) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1, ' ');
+  string padding = string(
+      (width * (height - (height % 2 + 1)) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1,
+      ' ');
   std::cout << "\033[2J\033[H";
   std::cout << "\033[38;2;" << GAME_OVER_COLOR_R << ";" << GAME_OVER_COLOR_G
             << ";" << GAME_OVER_COLOR_B << "m" << padding << GAME_OVER_MESSAGE

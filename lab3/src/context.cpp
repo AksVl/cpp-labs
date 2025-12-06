@@ -6,6 +6,11 @@
 #include <stdexcept>
 
 #define GRADIENT " .-:*+=%#@"
+#define GRADIENT1                                                              \
+  "  "                                                                         \
+  "`.-':_,^=;><+!rc*/"                                                         \
+  "z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@"
+#define GRADIENT2 " .,:;xX&@"
 
 using namespace std;
 
@@ -199,7 +204,7 @@ RunningState Context::update() {
     // cout << type << " ";
   }
   // cout << endl;
-  if(health <= 0) {
+  if (health <= 0) {
     this->terminalDrawer.drawGameOverScreen();
     return NOT_RUNNING;
   }

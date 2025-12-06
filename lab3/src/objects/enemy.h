@@ -1,6 +1,7 @@
 #pragma once
 
 #include "context.h"
+#include "damagable_object.h"
 #include "game_object.h"
 
 #define ENEMY_HEALTH 50
@@ -19,29 +20,24 @@
 #define ENEMY_DAMAGED_COLOR_B 255
 #define ENEMY_DAMAGED_EFFECT_DELAY 0.1f
 
-class Enemy : public GameObject {
+class Enemy : public DamagableObject {
 public:
   Enemy(float x, float y, float angle)
-      : GameObject(ENEMY, x, y, angle, ENEMY_RADIUS, ENEMY_HEIGHT,
-                   ENEMY_HEIGHT_OFFSET, true,
-                   {ENEMY_COLOR_R, ENEMY_COLOR_G, ENEMY_COLOR_B}) {
+      : DamagableObject(ENEMY, x, y, angle, ENEMY_RADIUS, ENEMY_HEIGHT,
+                        ENEMY_HEIGHT_OFFSET, ENEMY_HEALTH, true,
+                        {ENEMY_COLOR_R, ENEMY_COLOR_G, ENEMY_COLOR_B}) {
     this->moveSpeed = ENEMY_MOVE_SPEED;
-    this->health = ENEMY_HEALTH;
     this->sightRadius = ENEMY_SIGHT_RADIUS;
   }
 
   ~Enemy() {}
 
-  int getHealth() const { return health; }
-
   void update(Context *context);
 
-  void reactOnCollision(GameObject *object);
+  void execDamageEffect();
 
 private:
   float moveSpeed;
-  int health;
   float sightRadius;
   float damageEffectTimer = 0.0f;
-  void takeDamage(int damage);
 };
