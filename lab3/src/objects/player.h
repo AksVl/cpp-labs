@@ -36,4 +36,5 @@ private:
 
   void shoot(Context *context);
   void execDamageEffect() {}
+  void updateDamageEffectTimer(Context *context) {}
 };

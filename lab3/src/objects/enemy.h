@@ -36,6 +36,8 @@ public:
 
   void execDamageEffect();
 
+  void updateDamageEffectTimer(Context *context);
+
 private:
   float moveSpeed;
   float sightRadius;

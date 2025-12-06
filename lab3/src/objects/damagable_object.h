@@ -22,4 +22,5 @@ private:
   int health;
   void takeDamage(int damage);
   virtual void execDamageEffect() = 0;
+  virtual void updateDamageEffectTimer(Context *context) = 0;
 };
