@@ -3,6 +3,7 @@
 #include <iostream>
 // #include <ncurses.h>
 #include <string>
+#include <format>
 #include <unistd.h>
 #include <unordered_map>
 #include <vector>
@@ -21,6 +22,8 @@
 #define HEALTH_IDICATION_LENGTH 8
 #define PAUSED_IDICATION "PAUSED"
 #define PAUSED_IDICATION_LENGTH 7
+#define ENDGAME_MESSAGE "MAP COMPLETED"
+#define ENDGAME_MESSAGE_LENGTH 15
 
 using namespace std;
 
@@ -37,8 +40,8 @@ TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
 TerminalDrawer::~TerminalDrawer() {
   std::cout << "\033[?25h";
   // cout << "\033[2J\033[1;1H";
-  //  system("stty cooked");
-  //  endwin();
+  //   system("stty cooked");
+  //   endwin();
 }
 
 int TerminalDrawer::getWidth() { return width; }
@@ -53,13 +56,45 @@ void TerminalDrawer::setGradient(std::string gradient) {
 void TerminalDrawer::setUIColor(Color color) { this->uiColor = color; }
 
 void TerminalDrawer::drawGameOverScreen() {
+  cout << "\033[2J\033[1;1H";
   string padding = string(
       (width * (height - (height % 2 + 1)) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1,
       ' ');
   std::cout << "\033[2J\033[H";
   std::cout << "\033[38;2;" << GAME_OVER_COLOR_R << ";" << GAME_OVER_COLOR_G
             << ";" << GAME_OVER_COLOR_B << "m" << padding << GAME_OVER_MESSAGE
-            << padding << std::endl;
+            << padding;
+}
+
+void TerminalDrawer::drawEndScreen(float totalTime, int fragCount) {
+  cout << "\033[2J\033[1;1H";
+  int hours, minutes, seconds;
+  hours = (int)totalTime / 3600;
+  minutes = (int)totalTime / 60;
+  seconds = (int)totalTime % 60;
+
+  cout << "\033[2J\033[1;1H";
+  string padding1 = string(
+      (width * (height - (height % 2 + 1)) - ENDGAME_MESSAGE_LENGTH) / 2 + 1,
+      ' ');
+  string padding2 = string(
+      (width * (height - (height % 2 + 1) - 3) - ENDGAME_MESSAGE_LENGTH) / 2 +
+          1,
+      ' ');
+  cout << "\033[2J\033[H";
+  cout << "\033[38;2;" << this->uiColor.R << ";" << this->uiColor.G << ";"
+       << this->uiColor.B << "m" << padding1 << ENDGAME_MESSAGE << padding2
+       << endl;
+
+  string timeString = hours == 0 ? "TIME: " + format("{:02d}", minutes) + ":" +
+                                       format("{:02d}", seconds)
+                                 : "TIME: " + format("{:02d}", hours) + ":" +
+                                       format("{:02d}", minutes) + ":" +
+                                       format("{:02d}", seconds);
+  string fragsString = "FRAGS: " + to_string(fragCount);
+
+  cout << timeString << endl;
+  cout << fragsString << endl;
 }
 
 UIwindow TerminalDrawer::constructInGameUI(int health) {

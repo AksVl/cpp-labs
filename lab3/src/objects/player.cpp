@@ -74,3 +74,9 @@ void Player::shoot(Context *context) {
       std::make_unique<Projectile>(projectileX, projectileY, this->angle);
   context->addObject(move(projectile));
 }
+
+void Player::reactOnCollision(Context *context, GameObject *object) {
+  if(object->getType() == ENDPOINT) {
+    context->endGame();
+  }
+}

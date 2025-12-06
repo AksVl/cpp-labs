@@ -28,6 +28,8 @@ public:
 
   void update(Context *context);
 
+  void reactOnCollision(Context *context, GameObject *object);
+
 private:
   float moveSpeed;
   float rotationSpeed;

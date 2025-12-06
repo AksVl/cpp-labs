@@ -39,6 +39,7 @@ public:
     this->map = readMapFromFile(map_file_name);
     this->objects = readObjectsFromFile(map_file_name);
     this->isPaused = false;
+    this->hasEnded = false;
     this->timepoint = std::chrono::high_resolution_clock::now();
     this->elapsedSec = 0.0f;
     this->fragCount = 0;
@@ -49,13 +50,20 @@ public:
   RunningState update();
 
   bool checkIfPositionAllowed(float x, float y);
+
   void addObject(std::unique_ptr<GameObject> object);
+
   void removeObject(GameObject *object);
+
   std::vector<std::unique_ptr<GameObject>>
   readObjectsFromFile(std::string map_file_name);
+
   Map readMapFromFile(std::string map_file_name);
 
+  void endGame();
+
   EnvRenderer &getEnvRenderer() { return this->envRenderer; }
+
   TerminalDrawer &getTerminalDrawer() { return this->terminalDrawer; }
   InputManager &getInputManager() { return this->inputManager; }
   Map getMap() { return this->map; }
@@ -77,6 +85,7 @@ private:
   std::vector<std::unique_ptr<GameObject>> addedObjectsBuffer;
   std::vector<GameObject *> removedObjectsBuffer;
   bool isPaused;
+  bool hasEnded;
   std::chrono::high_resolution_clock::time_point timepoint;
   float elapsedSec;
 

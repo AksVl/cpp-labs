@@ -1,4 +1,5 @@
 #include "context.h"
+#include "objects/endpoint.h"
 #include "objects/enemy.h"
 #include "objects/player.h"
 #include <fstream>
@@ -17,7 +18,8 @@ using namespace std;
 Context::Context(string map_file_name)
     : envRenderer(0, 0, FOV, DEPTH),
       terminalDrawer(0, 0, DELAY_BETWEEN_DRAWER_FRAMES), inputManager(),
-      map("", 0, 0, {0, 0, 0}, {0, 0, 0}), isPaused(false), elapsedSec(0.0f) {
+      map("", 0, 0, {0, 0, 0}, {0, 0, 0}), isPaused(false), hasEnded(false),
+      elapsedSec(0.0f) {
   int screenWidth, screenHeight;
   TerminalDrawer::getTerminalSize(screenWidth, screenHeight);
   this->envRenderer = EnvRenderer(screenWidth, screenHeight, FOV, DEPTH);
@@ -96,7 +98,7 @@ Context::readObjectsFromFile(string map_file_name) {
 
     istringstream object_stream(line);
     object_stream >> typeString;
-    if (typeString == "untyped") {
+    if (typeString == "") {
       string x_label, y_label, angle_label, radius_label, visible_label,
           color_label;
       object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
@@ -114,7 +116,7 @@ Context::readObjectsFromFile(string map_file_name) {
     } else if (typeString == "enemy") {
       objects.emplace_back(make_unique<Enemy>(x, y, angle));
     } else if (typeString == "endpoint") {
-      // object = ...
+      objects.emplace_back(make_unique<EndPoint>(x, y, angle));
     } else {
       throw invalid_argument("unknown object type");
     }
@@ -151,7 +153,17 @@ void Context::applyObjectBuffers() {
   this->removedObjectsBuffer.clear();
 }
 
+void Context::endGame() {
+  this->terminalDrawer.drawEndScreen(this->totalTime, this->fragCount);
+  this->hasEnded = true;
+}
+
 RunningState Context::update() {
+  if (this->hasEnded) {
+    this->terminalDrawer.drawEndScreen(this->totalTime, this->fragCount);
+
+    return NOT_RUNNING;
+  }
   this->applyObjectBuffers();
   auto old_timepoint = this->timepoint;
   this->timepoint = chrono::system_clock::now();
