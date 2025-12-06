@@ -36,7 +36,7 @@ public:
 
   void execDamageEffect();
 
-  void updateDamageEffectTimer(Context *context);
+  void updateDamageEffect(Context *context);
 
 private:
   float moveSpeed;

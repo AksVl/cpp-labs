@@ -5,10 +5,10 @@ using namespace std;
 
 void Enemy::update(Context *context) {
   DamagableObject::update(context);
-  updateDamageEffectTimer(context);
+  updateDamageEffect(context);
 }
 
-void Enemy::updateDamageEffectTimer(Context *context) {
+void Enemy::updateDamageEffect(Context *context) {
   if (this->damageEffectTimer < ENEMY_DAMAGED_EFFECT_DELAY) {
     this->damageEffectTimer += context->getElapsedSec();
   } else {

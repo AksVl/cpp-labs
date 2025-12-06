@@ -6,7 +6,7 @@ void DamagableObject::update(Context *context) {
   if (this->health <= 0) {
     context->removeObject(this);
   }
-  updateDamageEffectTimer(context);
+  updateDamageEffect(context);
 }
 
 void DamagableObject::reactOnCollision(GameObject *object) {
