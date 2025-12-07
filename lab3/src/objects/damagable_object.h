@@ -14,7 +14,7 @@ public:
 
   void update(Context *context);
 
-  void reactOnCollision(GameObject *object);
+  void reactOnCollision(Context *context, GameObject *object);
 
   int getHealth() const { return this->health; }
 

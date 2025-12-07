@@ -8,9 +8,3 @@ void Projectile::update(Context *context) {
   this->x += this->speed * sin(this->angle) * context->getElapsedSec();
   this->y += this->speed * cos(this->angle) * context->getElapsedSec();
 }
-
-void Projectile::reactOnCollision(Context *context, GameObject *object) {
-  if (object->getType() == ENEMY || object->getType() == PLAYER) {
-    context->removeObject(this);
-  }
-}

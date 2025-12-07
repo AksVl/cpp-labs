@@ -10,10 +10,11 @@ void DamagableObject::update(Context *context) {
   updateDamageEffect(context);
 }
 
-void DamagableObject::reactOnCollision(GameObject *object) {
+void DamagableObject::reactOnCollision(Context *context, GameObject *object) {
   if (object->getType() == PROJECTILE) {
     Projectile *projectile = static_cast<Projectile *>(object);
     this->takeDamage(projectile->getDamage());
+    context->removeObject(projectile);
   }
 }
 

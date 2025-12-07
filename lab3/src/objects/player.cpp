@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-#define SPAWN_PROJECTILE_DELTA 0.25f
+#define SPAWN_PROJECTILE_DELTA 0.45f
 
 void Player::update(Context *context) {
   GameObject::update(context);
@@ -93,6 +93,7 @@ void Player::shoot(Context *context) {
 }
 
 void Player::reactOnCollision(Context *context, GameObject *object) {
+  DamagableObject::reactOnCollision(context, object);
   if (object->getType() == ENDPOINT) {
     context->endGame();
   }

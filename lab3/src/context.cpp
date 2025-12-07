@@ -159,12 +159,12 @@ void Context::endGame() {
 }
 
 RunningState Context::update() {
+  this->applyObjectBuffers();
   if (this->hasEnded) {
     this->terminalDrawer.drawEndScreen(this->totalTime, this->fragCount);
 
     return NOT_RUNNING;
   }
-  this->applyObjectBuffers();
   auto old_timepoint = this->timepoint;
   this->timepoint = chrono::system_clock::now();
   chrono::duration<float> elapsedTime = this->timepoint - old_timepoint;
