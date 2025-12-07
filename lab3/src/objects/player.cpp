@@ -9,6 +9,10 @@
 void Player::update(Context *context) {
   GameObject::update(context);
   DamagableObject::update(context);
+  this->reactOnInput(context);
+}
+
+void Player::reactOnInput(Context *context) {
   bool isRotationSpeedMultiplied = false;
   bool allowShoot = true;
   if (this->shootTimer < SHOOT_DELAY) {
@@ -17,16 +21,9 @@ void Player::update(Context *context) {
   }
   for (auto input : context->getInputManager().getInput()) {
     if (input.isActive) {
-      float currentMoveSpeed = this->moveSpeed * context->getElapsedSec();
-      float currentRotationSpeed =
-          this->rotationSpeed * context->getElapsedSec();
-      float newX = this->x;
-      float newY = this->y;
-
       switch (input.name) {
       case SHOOT:
         if (allowShoot) {
-          // std::cout << "SHOOT" << std::endl;
           this->shoot(context);
           this->shootTimer = 0;
         }
@@ -35,34 +32,54 @@ void Player::update(Context *context) {
         isRotationSpeedMultiplied = true;
         break;
       case MOVE_FORWARD:
-        // std::cout << "MOVE_FORWARD" << std::endl;
-        newX = this->x + sinf(this->angle) * currentMoveSpeed;
-        newY = this->y + cosf(this->angle) * currentMoveSpeed;
+        this->moveForward(context);
         break;
       case MOVE_BACKWARD:
-        // std::cout << "MOVE_BACKWARD" << std::endl;
-        newX = this->x - sinf(this->angle) * currentMoveSpeed;
-        newY = this->y - cosf(this->angle) * currentMoveSpeed;
+        this->moveBackward(context);
         break;
       case TURN_LEFT:
-        this->angle -= isRotationSpeedMultiplied
-                           ? currentRotationSpeed * rotationSpeedMultiplier
-                           : currentRotationSpeed;
+        this->turnLeft(context, isRotationSpeedMultiplied);
         break;
       case TURN_RIGHT:
-        this->angle += isRotationSpeedMultiplied
-                           ? currentRotationSpeed * rotationSpeedMultiplier
-                           : currentRotationSpeed;
+        this->turnRight(context, isRotationSpeedMultiplied);
         break;
-      }
-      if (input.name == MOVE_FORWARD || input.name == MOVE_BACKWARD) {
-        if (context->checkIfPositionAllowed(newX, newY)) {
-          this->x = newX;
-          this->y = newY;
-        }
       }
     }
   }
+}
+
+void Player::moveForward(Context *context) {
+  float currentMoveSpeed = this->moveSpeed * context->getElapsedSec();
+  float newX = this->x + sinf(this->angle) * currentMoveSpeed;
+  float newY = this->y + cosf(this->angle) * currentMoveSpeed;
+  if (context->checkIfPositionAllowed(newX, newY)) {
+    this->x = newX;
+    this->y = newY;
+  }
+}
+
+void Player::moveBackward(Context *context) {
+  float currentMoveSpeed = this->moveSpeed * context->getElapsedSec();
+  float newX = this->x - sinf(this->angle) * currentMoveSpeed;
+  float newY = this->y - cosf(this->angle) * currentMoveSpeed;
+  if (context->checkIfPositionAllowed(newX, newY)) {
+    this->x = newX;
+    this->y = newY;
+  }
+}
+
+void Player::turnLeft(Context *context, bool isRotationSpeedMultiplied) {
+  float currentRotationSpeed = this->rotationSpeed * context->getElapsedSec();
+  this->angle -= isRotationSpeedMultiplied
+                     ? currentRotationSpeed * rotationSpeedMultiplier
+                     : currentRotationSpeed;
+}
+
+void Player::turnRight(Context *context, bool isRotationSpeedMultiplied) {
+  float currentRotationSpeed = this->rotationSpeed * context->getElapsedSec();
+  this->angle += isRotationSpeedMultiplied
+                     ? currentRotationSpeed * rotationSpeedMultiplier
+                     : currentRotationSpeed;
 }
 
 void Player::shoot(Context *context) {
@@ -76,7 +93,7 @@ void Player::shoot(Context *context) {
 }
 
 void Player::reactOnCollision(Context *context, GameObject *object) {
-  if(object->getType() == ENDPOINT) {
+  if (object->getType() == ENDPOINT) {
     context->endGame();
   }
 }

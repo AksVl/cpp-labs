@@ -36,7 +36,15 @@ private:
   float rotationSpeedMultiplier;
   float shootTimer;
 
+  void reactOnInput(Context *context);
+
+  void moveForward(Context *context);
+  void moveBackward(Context *context);
+  void turnLeft(Context *context, bool isRotationSpeedMultiplied);
+  void turnRight(Context *context, bool isRotationSpeedMultiplied);
+  void turnSlower(Context *context);
   void shoot(Context *context);
+
   void execDamageEffect() {}
   void updateDamageEffect(Context *context) {}
   void onDeath(Context *context) {}

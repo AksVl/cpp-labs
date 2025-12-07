@@ -38,4 +38,4 @@ OBJECTS:
 player x: 8.0 y: 8.0 angle: 0.0
 enemy x: 8.0 y: 15.0 angle: 0.0
 enemy x: 9.0 y: 20.0 angle: 0.0
-endpoint x: 8.0 y: 26.0 angle: 0.0
+endpoint x: 14.5 y: 28.5 angle: 0.0
