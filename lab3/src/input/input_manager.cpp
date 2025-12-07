@@ -10,16 +10,18 @@ void InputManager::updateInput(float elapsedSec) {
       bool activityAllowed = true;
       if (this->inputs[i].allowHold == false) {
         if (this->inputs[i].pressTimer < DEFAULT_PRESS_DELAY) {
-          activityAllowed = false;
           this->inputs[i].pressTimer += elapsedSec;
+          activityAllowed = false;
         } else {
-          this->inputs[i].pressTimer = 0.0f;
           activityAllowed = true;
         }
       }
       this->inputs[i].isActive =
           this->directKeyboard.isKeyPressed(this->inputs[i].keyboard_binding) &&
           activityAllowed;
+      if (this->inputs[i].isActive) {
+        this->inputs[i].pressTimer = 0.0f;
+      }
     }
     break;
     // case NCURSES_INPUT:
