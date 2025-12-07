@@ -26,9 +26,18 @@ Context::Context(string map_file_name)
   this->terminalDrawer =
       TerminalDrawer(screenWidth, screenHeight, DELAY_BETWEEN_DRAWER_FRAMES);
   this->terminalDrawer.setGradient(GRADIENT);
+  this->loadContext(map_file_name);
+}
+
+void Context::loadContext(string map_file_name) {
   this->map = this->readMapFromFile(map_file_name);
   this->objects = this->readObjectsFromFile(map_file_name);
   this->timepoint = chrono::high_resolution_clock::now();
+  this->fragCount = 0;
+  this->totalTime = 0.0f;
+  this->isPaused = false;
+  this->hasEnded = false;
+  this->restarted = false;
 }
 
 Context::~Context() {}
@@ -159,12 +168,6 @@ void Context::endGame() {
 }
 
 RunningState Context::update() {
-  this->applyObjectBuffers();
-  if (this->hasEnded) {
-    this->terminalDrawer.drawEndScreen(this->totalTime, this->fragCount);
-
-    return NOT_RUNNING;
-  }
   auto old_timepoint = this->timepoint;
   this->timepoint = chrono::system_clock::now();
   chrono::duration<float> elapsedTime = this->timepoint - old_timepoint;
@@ -173,56 +176,48 @@ RunningState Context::update() {
   if (this->inputManager.checkForQuit()) {
     return NOT_RUNNING;
   }
-  if (this->inputManager.checkForPauseAndResume()) {
-    this->isPaused = !this->isPaused;
-    // cout << "PAUSED" << endl;
+  if (this->inputManager.checkForRestart()) {
+    this->restarted = true;
   }
-  float viewX, viewY, viewAngle;
-  int health;
-  UIwindow ui;
-  if (this->isPaused == false) {
-    for (auto &object : this->objects) {
-      object->update(this);
-      if (object->getType() == PLAYER) {
-        viewX = object->getX();
-        viewY = object->getY();
-        viewAngle = object->getAngle();
-        Player *player = dynamic_cast<Player *>(object.get());
-        health = player->getHealth();
-      }
+  if (!this->hasEnded) {
+    if (this->inputManager.checkForPauseAndResume()) {
+      this->isPaused = !this->isPaused;
     }
-    ui = this->terminalDrawer.constructInGameUI(health);
-  } else {
-    ui = this->terminalDrawer.constructPauseUI();
-    // pause logic i guess
+
+    this->applyObjectBuffers();
+    float viewX, viewY, viewAngle;
+    int health;
+    UIwindow ui;
+    if (this->isPaused == false) {
+      for (auto &object : this->objects) {
+        object->update(this);
+        if (object->getType() == PLAYER) {
+          viewX = object->getX();
+          viewY = object->getY();
+          viewAngle = object->getAngle();
+          Player *player = dynamic_cast<Player *>(object.get());
+          health = player->getHealth();
+        }
+      }
+      ui = this->terminalDrawer.constructInGameUI(health);
+    } else {
+      ui = this->terminalDrawer.constructPauseUI();
+      // pause logic i guess
+    }
+    if (health <= 0) {
+      this->terminalDrawer.drawGameOverScreen();
+      this->hasEnded = true;
+    }
+    vector<GameObject *> rawObjects;
+    for (auto &obj : objects) {
+      rawObjects.push_back(obj.get());
+    }
+    if (!this->hasEnded) {
+      Frame frame = this->envRenderer.render(viewX, viewY, viewAngle, this->map,
+                                             rawObjects);
+      this->terminalDrawer.drawWithUI(frame, this->elapsedSec, ui);
+      this->totalTime += this->elapsedSec;
+    }
   }
-  vector<GameObject *> rawObjects;
-  for (auto &obj : objects) {
-    rawObjects.push_back(obj.get());
-    // string type;
-    // switch (obj->getType()) {
-    // case PLAYER:
-    //   type = "player";
-    //   break;
-    // case ENEMY:
-    //   type = "enemy";
-    //   break;
-    // case PROJECTILE:
-    //   type = "projectile";
-    //   break;
-    // default:
-    //   type = "unknown";
-    // }
-    // cout << type << " ";
-  }
-  // cout << endl;
-  if (health <= 0) {
-    this->terminalDrawer.drawGameOverScreen();
-    return NOT_RUNNING;
-  }
-  Frame frame =
-      this->envRenderer.render(viewX, viewY, viewAngle, this->map, rawObjects);
-  this->terminalDrawer.drawWithUI(frame, this->elapsedSec, ui);
-  this->totalTime += this->elapsedSec;
   return RUNNING;
 }

@@ -48,8 +48,12 @@ void Enemy::shoot(Context *context, float angleToPlayer) {
       this->x + (this->radius + SPAWN_PROJECTILE_DELTA) * sinf(angleToPlayer);
   float projectileY =
       this->y + (this->radius + SPAWN_PROJECTILE_DELTA) * cosf(angleToPlayer);
-  std::unique_ptr<GameObject> projectile =
-      std::make_unique<Projectile>(projectileX, projectileY, angleToPlayer);
+  Color projectileColor = {ENEMY_PROJECTILE_COLOR_R, ENEMY_PROJECTILE_COLOR_G,
+                           ENEMY_PROJECTILE_COLOR_B};
+  std::unique_ptr<GameObject> projectile = std::make_unique<Projectile>(
+      projectileX, projectileY, angleToPlayer, ENEMY_PROJECTILE_RADIUS,
+      ENEMY_PROJECTILE_HEIGHT, ENEMY_PROJECTILE_SPEED, ENEMY_PROJECTILE_DAMAGE,
+      projectileColor);
   context->addObject(move(projectile));
 }
 

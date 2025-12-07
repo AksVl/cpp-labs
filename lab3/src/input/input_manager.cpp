@@ -66,3 +66,12 @@ bool InputManager::checkForPauseAndResume() {
   }
   return false;
 }
+
+bool InputManager::checkForRestart() {
+  for (auto input : this->inputs) {
+    if (input.name == InputAction::RESTART && input.isActive) {
+      return true;
+    }
+  }
+  return false;
+}

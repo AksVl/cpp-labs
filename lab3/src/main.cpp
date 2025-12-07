@@ -12,6 +12,10 @@ int main() {
   string map_file_name = "mapfile.txt";
   Context context = Context(map_file_name);
   while (context.update() == RUNNING) {
+    if (context.ifRestarted()) {
+      context.loadContext(map_file_name);
+      // *context = move(Context(map_file_name));
+    }
   }
   return 0;
 }

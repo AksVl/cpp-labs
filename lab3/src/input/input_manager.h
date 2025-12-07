@@ -16,9 +16,8 @@ typedef enum InputAction {
   TURN_SLOWER,
   SHOOT,
   PAUSE,
-  RESUME,
+  RESTART,
   QUIT,
-  EMERGENCY_QUIT
 } InputAction;
 
 class Input {
@@ -57,6 +56,7 @@ public:
   ~InputManager() {}
 
   bool checkForQuit();
+  bool checkForRestart();
   bool checkForPauseAndResume();
   std::vector<Input> getInput();
   void updateInput(float elapsedSec);
@@ -82,6 +82,7 @@ private:
     inputs.push_back(Input(InputAction::TURN_RIGHT, KEY_D));
     inputs.push_back(Input(InputAction::SHOOT, KEY_SPACE));
     inputs.push_back(Input(InputAction::PAUSE, KEY_ESC, false));
+    inputs.push_back(Input(InputAction::RESTART, KEY_R, false));
     inputs.push_back(Input(InputAction::QUIT, KEY_T));
   }
 

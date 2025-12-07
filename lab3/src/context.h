@@ -31,6 +31,8 @@ public:
 
   Context(std::string map_file_name);
 
+  void loadContext(std::string map_file_name);
+
   Context(std::string map_file_name, EnvRenderer envRenderer,
           TerminalDrawer terminalDrawer, InputManager inputManager) {
     this->envRenderer = envRenderer;
@@ -40,6 +42,7 @@ public:
     this->objects = readObjectsFromFile(map_file_name);
     this->isPaused = false;
     this->hasEnded = false;
+    this->restarted = false;
     this->timepoint = std::chrono::high_resolution_clock::now();
     this->elapsedSec = 0.0f;
     this->fragCount = 0;
@@ -65,12 +68,18 @@ public:
   EnvRenderer &getEnvRenderer() { return this->envRenderer; }
 
   TerminalDrawer &getTerminalDrawer() { return this->terminalDrawer; }
+
   InputManager &getInputManager() { return this->inputManager; }
+
   Map getMap() { return this->map; }
+
   std::vector<std::unique_ptr<GameObject>> &getObjects() {
     return this->objects;
   }
   bool getIsPaused() { return this->isPaused; }
+
+  bool ifRestarted() { return this->restarted; }
+
   std::chrono::high_resolution_clock::time_point getTimepoint() {
     return this->timepoint;
   }
@@ -86,6 +95,7 @@ private:
   std::vector<GameObject *> removedObjectsBuffer;
   bool isPaused;
   bool hasEnded;
+  bool restarted;
   std::chrono::high_resolution_clock::time_point timepoint;
   float elapsedSec;
 

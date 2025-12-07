@@ -2,8 +2,8 @@
 #include <chrono>
 #include <iostream>
 // #include <ncurses.h>
-#include <string>
 #include <format>
+#include <string>
 #include <unistd.h>
 #include <unordered_map>
 #include <vector>
@@ -25,6 +25,9 @@
 #define ENDGAME_MESSAGE "MAP COMPLETED"
 #define ENDGAME_MESSAGE_LENGTH 15
 
+#define RESTART_EXIT_KEYS_MESSAGE "PRESS R TO RESTART, T TO EXIT"
+#define RESTART_EXIT_KEYS_MESSAGE_LENGTH 29
+
 using namespace std;
 
 TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
@@ -38,8 +41,9 @@ TerminalDrawer::TerminalDrawer(int width, int height, int delay) {
 }
 
 TerminalDrawer::~TerminalDrawer() {
-  std::cout << "\033[?25h";
-  // cout << "\033[2J\033[1;1H";
+  cout << endl;
+  cout << "\033[?25h";
+  cout << "\033[2J\033[1;1H";
   //   system("stty cooked");
   //   endwin();
 }
@@ -56,18 +60,21 @@ void TerminalDrawer::setGradient(std::string gradient) {
 void TerminalDrawer::setUIColor(Color color) { this->uiColor = color; }
 
 void TerminalDrawer::drawGameOverScreen() {
-  cout << "\033[2J\033[1;1H";
-  string padding = string(
-      (width * (height - (height % 2 + 1)) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1,
-      ' ');
-  std::cout << "\033[2J\033[H";
-  std::cout << "\033[38;2;" << GAME_OVER_COLOR_R << ";" << GAME_OVER_COLOR_G
-            << ";" << GAME_OVER_COLOR_B << "m" << padding << GAME_OVER_MESSAGE
-            << padding;
+  // cout << "\033[2J\033[1;1H";
+  string padding =
+      string((width * (height - 1) - GAME_OVER_MESSAGE_LENGTH) / 2 + 1, ' ');
+  // std::cout << "\033[2J\033[H";
+  string padding1 = string((width - RESTART_EXIT_KEYS_MESSAGE_LENGTH) / 2, ' ');
+
+  cout << "\033[38;2;" << GAME_OVER_COLOR_R << ";" << GAME_OVER_COLOR_G << ";"
+       << GAME_OVER_COLOR_B << "m" << padding << GAME_OVER_MESSAGE << padding
+       << endl
+       << padding1 << RESTART_EXIT_KEYS_MESSAGE;
+  cout.flush();
 }
 
 void TerminalDrawer::drawEndScreen(float totalTime, int fragCount) {
-  cout << "\033[2J\033[1;1H";
+  // cout << "\033[2J\033[1;1H";
   int hours, minutes, seconds;
   hours = (int)totalTime / 3600;
   minutes = (int)totalTime / 60;
@@ -81,10 +88,7 @@ void TerminalDrawer::drawEndScreen(float totalTime, int fragCount) {
       (width * (height - (height % 2 + 1) - 3) - ENDGAME_MESSAGE_LENGTH) / 2 +
           1,
       ' ');
-  cout << "\033[2J\033[H";
-  cout << "\033[38;2;" << this->uiColor.R << ";" << this->uiColor.G << ";"
-       << this->uiColor.B << "m" << padding1 << ENDGAME_MESSAGE << padding2
-       << endl;
+  string padding3 = string((width - RESTART_EXIT_KEYS_MESSAGE_LENGTH) / 2, ' ');
 
   string timeString = hours == 0 ? "TIME: " + format("{:02d}", minutes) + ":" +
                                        format("{:02d}", seconds)
@@ -93,8 +97,13 @@ void TerminalDrawer::drawEndScreen(float totalTime, int fragCount) {
                                        format("{:02d}", seconds);
   string fragsString = "FRAGS: " + to_string(fragCount);
 
+  cout << "\033[38;2;" << this->uiColor.R << ";" << this->uiColor.G << ";"
+       << this->uiColor.B << "m" << padding1 << ENDGAME_MESSAGE << padding2
+       << endl;
   cout << timeString << endl;
   cout << fragsString << endl;
+  cout << padding3 << RESTART_EXIT_KEYS_MESSAGE;
+  cout.flush();
 }
 
 UIwindow TerminalDrawer::constructInGameUI(int health) {

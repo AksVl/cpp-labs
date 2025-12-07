@@ -7,6 +7,7 @@
 #define KEY_A 30
 #define KEY_S 31
 #define KEY_D 32
+#define KEY_R 19
 #define KEY_SPACE 57
 #define KEY_T 9
 #define KEY_ESC 1
