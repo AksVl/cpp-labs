@@ -53,13 +53,6 @@ void Enemy::shoot(Context *context, float angleToPlayer) {
   context->addObject(move(projectile));
 }
 
-void Enemy::reactOnCollision(Context *context, GameObject *object) {
-  if (object->getType() == PROJECTILE) {
-    Projectile *projectile = static_cast<Projectile *>(object);
-    this->takeDamage(projectile->getDamage());
-  }
-}
-
 void Enemy::updateDamageEffect(Context *context) {
   if (this->damageEffectTimer < ENEMY_DAMAGED_EFFECT_DELAY) {
     this->damageEffectTimer += context->getElapsedSec();
@@ -74,4 +67,9 @@ void Enemy::execDamageEffect() {
                  ENEMY_DAMAGED_COLOR_B};
 }
 
-void Enemy::onDeath(Context *context) { context->fragCount++; }
+void Enemy::onDeath(Context *context) {
+  if (this->damageEffectTimer >= ENEMY_DAMAGED_EFFECT_DELAY) {
+    context->fragCount++;
+    context->removeObject(this);
+  }
+}

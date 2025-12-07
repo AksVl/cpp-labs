@@ -18,9 +18,9 @@
 #define ENEMY_DAMAGED_COLOR_R 255
 #define ENEMY_DAMAGED_COLOR_G 255
 #define ENEMY_DAMAGED_COLOR_B 255
-#define ENEMY_DAMAGED_EFFECT_DELAY 0.1f
+#define ENEMY_DAMAGED_EFFECT_DELAY 0.5f
 
-#define ENEMY_ATTACK_DELAY 1.0f
+#define ENEMY_ATTACK_DELAY 3.0f
 
 class Enemy : public DamagableObject {
 public:
@@ -41,14 +41,12 @@ public:
 
   void onDeath(Context *context);
 
-  void reactOnCollision(Context *context, GameObject *object);
-
   void updateBehavior(Context *context);
 
 private:
   float moveSpeed;
   float damageEffectTimer = 0.0f;
   float attackTimer = 0.0f;
-  void attackPlayer(Context *context, std::unique_ptr<GameObject>& player);
+  void attackPlayer(Context *context, std::unique_ptr<GameObject> &player);
   void shoot(Context *context, float angleToPlayer);
 };
