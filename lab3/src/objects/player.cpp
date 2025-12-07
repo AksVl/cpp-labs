@@ -87,8 +87,9 @@ void Player::shoot(Context *context) {
       this->x + (this->radius + SPAWN_PROJECTILE_DELTA) * sinf(this->angle);
   float projectileY =
       this->y + (this->radius + SPAWN_PROJECTILE_DELTA) * cosf(this->angle);
-  std::unique_ptr<GameObject> projectile =
-      std::make_unique<Projectile>(projectileX, projectileY, this->angle);
+  Color color = {255, 160, 0};
+  std::unique_ptr<GameObject> projectile = std::make_unique<Projectile>(
+      projectileX, projectileY, this->angle, 0.05f, 0.2f, 25.0f, 25, color);
   context->addObject(move(projectile));
 }
 
