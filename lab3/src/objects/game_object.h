@@ -6,7 +6,13 @@
 
 class Context;
 
-typedef enum ObjectType { PLAYER, ENEMY, PROJECTILE, ENDPOINT } ObjectType;
+typedef enum ObjectType {
+  PLAYER,
+  ENEMY,
+  PROJECTILE,
+  ENDPOINT,
+  PICKUP
+} ObjectType;
 
 class GameObject {
 public:

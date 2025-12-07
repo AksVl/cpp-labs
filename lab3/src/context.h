@@ -17,7 +17,7 @@
 #define HEALTH_IDICATION "HEALTH: "
 
 #define FOV 3.14159f / 4.0f
-#define DEPTH 16.0f
+#define DEPTH 24.0f
 #define DELAY_BETWEEN_DRAWER_FRAMES 10000
 
 #define PAUSE_INPUT_DELAY 0.2f
@@ -33,21 +33,6 @@ public:
 
   void loadContext(std::string map_file_name);
 
-  Context(std::string map_file_name, EnvRenderer envRenderer,
-          TerminalDrawer terminalDrawer, InputManager inputManager) {
-    this->envRenderer = envRenderer;
-    this->terminalDrawer = terminalDrawer;
-    this->inputManager = inputManager;
-    this->map = readMapFromFile(map_file_name);
-    this->objects = readObjectsFromFile(map_file_name);
-    this->isPaused = false;
-    this->hasEnded = false;
-    this->restarted = false;
-    this->timepoint = std::chrono::high_resolution_clock::now();
-    this->elapsedSec = 0.0f;
-    this->fragCount = 0;
-    this->totalTime = 0.0f;
-  }
   ~Context();
 
   RunningState update();

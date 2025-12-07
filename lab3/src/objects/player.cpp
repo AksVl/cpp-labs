@@ -93,6 +93,13 @@ void Player::shoot(Context *context) {
   context->addObject(move(projectile));
 }
 
+void Player::takeHealth(int amount) {
+  this->health += amount;
+  if (this->health > INIT_HEALTH) {
+    this->health = INIT_HEALTH;
+  }
+}
+
 void Player::reactOnCollision(Context *context, GameObject *object) {
   DamagableObject::reactOnCollision(context, object);
   if (object->getType() == ENDPOINT) {

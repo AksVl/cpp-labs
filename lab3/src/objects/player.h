@@ -30,6 +30,8 @@ public:
 
   void reactOnCollision(Context *context, GameObject *object);
 
+  void takeHealth(int amount);
+
 private:
   float moveSpeed;
   float rotationSpeed;

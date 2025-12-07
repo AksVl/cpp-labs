@@ -14,7 +14,6 @@ int main() {
   while (context.update() == RUNNING) {
     if (context.ifRestarted()) {
       context.loadContext(map_file_name);
-      // *context = move(Context(map_file_name));
     }
   }
   return 0;

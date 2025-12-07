@@ -34,8 +34,9 @@ wall: 220 220 150
 boundary: 200 200 200
 
 OBJECTS:
-4
-player x: 8.0 y: 8.0 angle: 0.0
+5
+player x: 8.0 y: 4.0 angle: 0.0
 enemy x: 8.0 y: 15.0 angle: 1.0
 enemy x: 9.0 y: 20.0 angle: 2.0
+health x: 8.0 y: 2 angle 0.0
 endpoint x: 14.5 y: 28.5 angle: 0.0

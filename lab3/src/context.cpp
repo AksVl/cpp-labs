@@ -1,6 +1,7 @@
 #include "context.h"
 #include "objects/endpoint.h"
 #include "objects/enemy.h"
+#include "objects/pickup.h"
 #include "objects/player.h"
 #include <fstream>
 #include <sstream>
@@ -107,25 +108,28 @@ Context::readObjectsFromFile(string map_file_name) {
 
     istringstream object_stream(line);
     object_stream >> typeString;
-    if (typeString == "") {
-      string x_label, y_label, angle_label, radius_label, visible_label,
-          color_label;
-      object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle >>
-          radius_label >> radius >> visible_label >> visible_int >>
-          color_label >> R >> G >> B;
-      Color color = {R, G, B};
-      bool visible = (visible_int == 1);
-    } else {
-      string x_label, y_label, angle_label, radius_label, visible_label,
-          color_label;
-      object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle;
-    }
+    // if (typeString == "") {
+    //   string x_label, y_label, angle_label, radius_label, visible_label,
+    //       color_label;
+    //   object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle
+    //   >>
+    //       radius_label >> radius >> visible_label >> visible_int >>
+    //       color_label >> R >> G >> B;
+    //   Color color = {R, G, B};
+    //   bool visible = (visible_int == 1);
+    // } else {
+    string x_label, y_label, angle_label, radius_label, visible_label,
+        color_label;
+    object_stream >> x_label >> x >> y_label >> y >> angle_label >> angle;
+    //}
     if (typeString == "player") {
       objects.emplace_back(make_unique<Player>(x, y, angle));
     } else if (typeString == "enemy") {
       objects.emplace_back(make_unique<Enemy>(x, y, angle));
     } else if (typeString == "endpoint") {
       objects.emplace_back(make_unique<EndPoint>(x, y, angle));
+    } else if (typeString == "health") {
+      objects.emplace_back(make_unique<Pickup>(PickupType::HEALTH, x, y));
     } else {
       throw invalid_argument("unknown object type");
     }
