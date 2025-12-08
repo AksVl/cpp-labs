@@ -9,7 +9,7 @@
 #define KEY_D 32
 #define KEY_R 19
 #define KEY_SPACE 57
-#define KEY_T 9
+#define KEY_T 20
 #define KEY_ESC 1
 #define KEY_ENTER 28
 #define KEY_LEFTSHIFT 42

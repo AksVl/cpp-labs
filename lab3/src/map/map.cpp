@@ -670,24 +670,18 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
   const float epsilon = 0.0001f;
   float rayDirX = sinf(rayAngle);
   float rayDirY = cosf(rayAngle);
-
   int mapX = (int)startX;
   int mapY = (int)startY;
-
   float sideDistX;
   float sideDistY;
-
   float deltaDistX = (fabs(rayDirX) < epsilon) ? 1e30 : fabs(1 / rayDirX);
   float deltaDistY = (fabs(rayDirY) < epsilon) ? 1e30 : fabs(1 / rayDirY);
-
   int stepX;
   int stepY;
-
   int hit = 0;
   bool boundary = false;
   int side;
   float wallDistance = viewDepth;
-
   if (rayDirX < 0) {
     stepX = -1;
     sideDistX = (startX - mapX) * deltaDistX;
@@ -702,28 +696,15 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
     stepY = 1;
     sideDistY = (mapY + 1.0f - startY) * deltaDistY;
   }
-
   int maxSteps = (this->mapWidth + this->mapHeight) * 2;
   int steps = 0;
-
-  // Vector to store all object hits along the ray
   std::vector<std::pair<GameObject *, float>> objectHits;
-
-  // Track which objects have been hit to avoid duplicates
   std::vector<GameObject *> hitObjects;
-
-  // Current ray position for object checking
   float currentRayDistance = 0.0f;
-
   while (hit == 0 && steps < maxSteps) {
     steps++;
-
-    // Calculate distance to next grid line
     float nextGridDistance = (sideDistX < sideDistY) ? sideDistX : sideDistY;
     bool willStepX = (sideDistX < sideDistY);
-
-    // Check for objects in the current segment [currentRayDistance,
-    // nextGridDistance]
     if (!objects.empty()) {
       for (auto *obj : objects) {
         // Skip if object has already been hit
@@ -736,29 +717,18 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
         }
         if (alreadyHit)
           continue;
-
-        // Check if object is in front of the ray
         float toObjX = obj->getX() - startX;
         float toObjY = obj->getY() - startY;
         float dotProduct = toObjX * rayDirX + toObjY * rayDirY;
-
         if (dotProduct <= epsilon)
-          continue; // Object is behind
-
-        // Check if object is within current segment
+          continue;
         if (dotProduct >= currentRayDistance &&
             dotProduct <= nextGridDistance + deltaDistX) {
-          // Calculate perpendicular distance from ray to object center
           float perpDistance = fabs(toObjX * rayDirY - toObjY * rayDirX);
-
           if (perpDistance < obj->getRadius()) {
-            // Ray hits the object!
-            // Calculate actual intersection distance
             float intersectDistance =
                 dotProduct - sqrt(obj->getRadius() * obj->getRadius() -
                                   perpDistance * perpDistance);
-
-            // Ensure intersection is in front of ray and within current segment
             if (intersectDistance > epsilon &&
                 intersectDistance >= currentRayDistance &&
                 intersectDistance <= nextGridDistance + deltaDistX) {
@@ -767,44 +737,27 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
               float distanceToObject = sqrt(xDistToObject * xDistToObject +
                                             yDistToObject * yDistToObject);
               intersectDistance = distanceToObject;
-              // Add to object hits list
               objectHits.push_back(std::make_pair(obj, intersectDistance));
               hitObjects.push_back(obj);
-
-              // Continue ray from just beyond the object (small epsilon)
-              // Move ray origin to just past the object to continue tracing
               float advance = epsilon * 2.0f;
               float newStartX =
                   startX + rayDirX * (intersectDistance + advance);
               float newStartY =
                   startY + rayDirY * (intersectDistance + advance);
-
-              // Check if we've moved into a wall
               int newMapX = (int)newStartX;
               int newMapY = (int)newStartY;
-
               if (newMapX < 0 || newMapX >= this->mapWidth || newMapY < 0 ||
                   newMapY >= this->mapHeight ||
                   this->map[newMapY * this->mapWidth + newMapX] == '#') {
-                // Hit a wall immediately after object
                 hit = 1;
                 wallDistance = intersectDistance + advance;
                 break;
               }
-
-              // Continue ray tracing from new position
-              // We need to restart the DDA from this new position
-              // For simplicity, we'll continue with current DDA but adjust
-              // distances Alternatively, we could recursively call
-              // castVectorRay For now, we'll just continue and let the object
-              // be transparent Objects behind this one will still be detected
             }
           }
         }
       }
     }
-
-    // Step to next grid cell
     if (sideDistX < sideDistY) {
       sideDistX += deltaDistX;
       mapX += stepX;
@@ -814,10 +767,7 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
       mapY += stepY;
       side = 1;
     }
-
     currentRayDistance = nextGridDistance;
-
-    // Check for wall hits
     if (mapX < 0 || mapX >= this->mapWidth || mapY < 0 ||
         mapY >= this->mapHeight) {
       hit = 1;
@@ -834,8 +784,6 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
       if (wallDistance <= 0 || !std::isfinite(wallDistance)) {
         wallDistance = viewDepth;
       }
-
-      // Boundary detection (optional, can be skipped for this function)
       vector<pair<float, float>> p;
       for (int tx = 0; tx < 2; tx++) {
         for (int ty = 0; ty < 2; ty++) {
@@ -867,18 +815,12 @@ Map::castVectorRay(const float startX, const float startY, const float rayAngle,
       }
     }
   }
-
-  // Ensure wall distance is valid
   wallDistance = std::max(epsilon, std::min(viewDepth, wallDistance));
-
-  // Sort object hits by distance (closest first)
   std::sort(objectHits.begin(), objectHits.end(),
             [](const std::pair<GameObject *, float> &a,
                const std::pair<GameObject *, float> &b) {
               return a.second < b.second;
             });
-
-  // Filter out objects that are beyond the wall
   std::vector<std::pair<GameObject *, float>> filteredHits;
   for (const auto &hit : objectHits) {
     if (hit.second < wallDistance - epsilon) {

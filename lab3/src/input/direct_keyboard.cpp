@@ -8,15 +8,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-// Linux key codes (from kernel headers)
-// constexpr unsigned short KEY_W = 17;
-// constexpr unsigned short KEY_A = 30;
-// constexpr unsigned short KEY_S = 31;
-// constexpr unsigned short KEY_D = 32;
-// constexpr unsigned short KEY_ESC = 1;
-
 DirectKeyboard::DirectKeyboard() : fd_(-1) {
-  // Try common keyboard paths
   const char *paths[] = {"/dev/input/by-path/platform-i8042-serio-0-event-kbd",
                          "/dev/input/event0",
                          "/dev/input/event1",
@@ -78,5 +70,5 @@ bool DirectKeyboard::isKeyPressed(unsigned short linux_keycode) const {
 
 bool DirectKeyboard::shouldQuit() {
   char c;
-  return (read(STDIN_FILENO, &c, 1) > 0 && (c == 't' || c == 'T'));
+  return (read(STDIN_FILENO, &c, 1) > 0 && (c == KEY_T));
 }

@@ -24,15 +24,6 @@ void InputManager::updateInput(float elapsedSec) {
       }
     }
     break;
-    // case NCURSES_INPUT:
-    //   ncursesInput.poll();
-    //   for (int i = 0; i < this->inputs.size(); i++) {
-    //     this->inputs[i].isActive =
-    //         ncursesInput.isKeyPressed(this->inputs[i].keyboard_binding);
-    //   }
-    //   break;
-    // default:
-    //   break;
   }
 }
 
@@ -47,16 +38,6 @@ bool InputManager::checkForQuit() {
       return true;
     }
   }
-  // if (this->inputMethod == NCURSES_INPUT) {
-  //   for (auto input : this->inputs) {
-  //     if (input.name == InputAction::QUIT && input.isActive) {
-  //       return true;
-  //     }
-  //   }
-  //   if (this->ncursesInput.shouldQuit()) {
-  //     return true;
-  //   }
-  // }
   return false;
 }
 

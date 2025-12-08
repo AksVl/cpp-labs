@@ -1,6 +1,5 @@
 #pragma once
 #include "direct_keyboard.h"
-#include "ncurses_input.h"
 #include <string>
 #include <vector>
 
@@ -44,13 +43,8 @@ public:
 class InputManager {
 public:
   InputManager() {
-    // Try ncurses first (more portable)
-    // this->inputMethod = NCURSES_INPUT;
-    // setupNcursesInputs();
     this->inputMethod = DIRECT_KEYBOARD;
     setupDirectInputs();
-    // Fallback to direct keyboard if ncurses fails during runtime
-    // Note: We'll detect this in updateInput()
   }
 
   ~InputManager() {}
@@ -62,17 +56,6 @@ public:
   void updateInput(float elapsedSec);
 
 private:
-  // void setupNcursesInputs() {
-  //   inputs.clear();
-  //   inputs.push_back(Input(InputAction::TURN_SLOWER, NKEY_LEFTSHIFT));
-  //   inputs.push_back(Input(InputAction::MOVE_FORWARD, NKEY_ESC));
-  //   inputs.push_back(Input(InputAction::MOVE_BACKWARD, NKEY_S));
-  //   inputs.push_back(Input(InputAction::TURN_LEFT, NKEY_A));
-  //   inputs.push_back(Input(InputAction::TURN_RIGHT, NKEY_D));
-  //   inputs.push_back(Input(InputAction::PAUSE, NKEY_W));
-  //   inputs.push_back(Input(InputAction::QUIT, NKEY_T));
-  // }
-
   void setupDirectInputs() {
     inputs.clear();
     inputs.push_back(Input(InputAction::TURN_SLOWER, KEY_LEFTSHIFT));
@@ -86,7 +69,6 @@ private:
     inputs.push_back(Input(InputAction::QUIT, KEY_T));
   }
 
-  // NcursesInput ncursesInput;
   DirectKeyboard directKeyboard;
   std::vector<Input> inputs;
   InputMethod inputMethod;
