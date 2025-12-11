@@ -1,227 +1,362 @@
 #include "bit_array.h"
-#include <cstring>
+#include <algorithm>
 #include <stdexcept>
+#include <string>
 
-// Private helper: detach if shared
-void BitArray::detach() {
-  if (shared_data->ref_count > 1) {
-    // Decrease ref count for old data
-    shared_data->ref_count--;
+const int BitArray::CHUNK_SIZE = BitArrayData::CHUNK_SIZE;
 
-    // Create new data with ref_count = 1
-    BitArrayData *new_data =
-        new BitArrayData(shared_data->bits_num, shared_data->chunk_num);
+BitArray::BitArray() : data_ptr(std::make_shared<BitArrayData>()) {}
 
-    // Copy the bits
-    for (int i = 0; i < shared_data->chunk_num; i++) {
-      new_data->data[i] = shared_data->data[i];
-    }
+BitArray::BitArray(int num_bits, unsigned long value)
+    : data_ptr(std::make_shared<BitArrayData>(num_bits, value)) {}
 
-    // Point to new data
-    shared_data = new_data;
+BitArray::BitArray(const BitArray &b) : data_ptr(b.data_ptr) {}
+
+BitArray::BitArray(BitArray &&x) noexcept : data_ptr(std::move(x.data_ptr)) {}
+
+BitArray::~BitArray() = default;
+
+void BitArray::ensureUnique() {
+  if (!data_ptr)
+    return;
+  if (data_ptr.use_count() > 1) {
+    data_ptr = std::make_shared<BitArrayData>(*data_ptr);
   }
 }
-
-void BitArray::cleanUnusedBits() {
-  if (shared_data->chunk_num > 0) {
-    int used_bits_in_last_chunk = shared_data->bits_num % CHUNK_SIZE;
-    if (used_bits_in_last_chunk > 0) {
-      Word mask = (1ULL << used_bits_in_last_chunk) - 1;
-      shared_data->data[shared_data->chunk_num - 1] &= mask;
-    }
-  }
-}
-
-// Default constructor
-BitArray::BitArray() { shared_data = new BitArrayData(0, 0); }
-
-// Constructor with size and initial value
-BitArray::BitArray(int num_bits, unsigned long value) {
-  if (num_bits < 0) {
-    throw std::invalid_argument("invalid num_bits");
-  }
-
-  int chunk_num = (num_bits + CHUNK_SIZE - 1) / CHUNK_SIZE;
-  shared_data = new BitArrayData(num_bits, chunk_num);
-
-  // Initialize data
-  for (int i = 0; i < chunk_num; i++) {
-    shared_data->data[i] = 0;
-  }
-
-  if (chunk_num > 0) {
-    shared_data->data[0] = static_cast<Word>(value);
-    cleanUnusedBits();
-  }
-}
-
-// Copy constructor (shallow copy)
-BitArray::BitArray(const BitArray &b) {
-  shared_data = b.shared_data;
-  shared_data->ref_count++;
-}
-
-// Destructor
-BitArray::~BitArray() {
-  if (--shared_data->ref_count == 0) {
-    delete shared_data;
-  }
-}
-
-void BitArray::swap(BitArray &b) { std::swap(shared_data, b.shared_data); }
 
 BitArray &BitArray::operator=(const BitArray &b) {
   if (this != &b) {
-    // Decrease ref count for current data
-    if (--shared_data->ref_count == 0) {
-      delete shared_data;
-    }
-
-    // Share the data from b
-    shared_data = b.shared_data;
-    shared_data->ref_count++;
+    data_ptr = b.data_ptr;
   }
   return *this;
 }
+
+BitArray &BitArray::operator=(BitArray &&x) noexcept {
+  if (this != &x) {
+    data_ptr = std::move(x.data_ptr);
+  }
+  return *this;
+}
+
+void BitArray::swap(BitArray &b) noexcept { std::swap(data_ptr, b.data_ptr); }
 
 void BitArray::resize(int num_bits, bool value) {
   if (num_bits < 0) {
     throw std::invalid_argument("invalid num_bits");
   }
-
-  if (num_bits == shared_data->bits_num) {
+  if (num_bits == data_ptr->bits_num) {
     return;
   }
-
-  // Detach if shared before modifying
-  detach();
-
+  ensureUnique();
   int new_chunk_num = (num_bits + CHUNK_SIZE - 1) / CHUNK_SIZE;
-
-  if (num_bits < shared_data->bits_num) {
-    // Shrinking
-    shared_data->bits_num = num_bits;
-    shared_data->chunk_num = new_chunk_num;
-    cleanUnusedBits();
+  if (num_bits < data_ptr->bits_num) {
+    data_ptr->bits_num = num_bits;
+    data_ptr->chunk_num = new_chunk_num;
+    data_ptr->cleanUnusedBits();
     return;
   }
-
-  if (new_chunk_num > shared_data->chunk_num) {
-    // Need to allocate more memory
+  if (new_chunk_num > data_ptr->chunk_num) {
     Word *new_data = new Word[new_chunk_num];
-
-    // Copy existing data
-    for (int i = 0; i < shared_data->chunk_num; i++) {
-      new_data[i] = shared_data->data[i];
+    for (int i = 0; i < data_ptr->chunk_num; i++) {
+      new_data[i] = data_ptr->data[i];
     }
-
-    // Fill new chunks
     Word fill_value = value ? ~0U : 0U;
-    for (int i = shared_data->chunk_num; i < new_chunk_num; i++) {
+    for (int i = data_ptr->chunk_num; i < new_chunk_num; i++) {
       new_data[i] = fill_value;
     }
-
-    // If extending with 1s, we need to set the unused bits in the old last
-    // chunk
-    if (value && shared_data->chunk_num > 0) {
+    if (value && data_ptr->chunk_num > 0) {
       int unused_bits_in_old_last =
-          CHUNK_SIZE - (shared_data->bits_num % CHUNK_SIZE);
+          CHUNK_SIZE - (data_ptr->bits_num % CHUNK_SIZE);
       if (unused_bits_in_old_last != CHUNK_SIZE) {
-        Word mask = (~0U) << (shared_data->bits_num % CHUNK_SIZE);
-        new_data[shared_data->chunk_num - 1] |= mask;
+        Word mask = (~0U) << (data_ptr->bits_num % CHUNK_SIZE);
+        new_data[data_ptr->chunk_num - 1] |= mask;
       }
     }
-
-    // Replace old data
-    delete[] shared_data->data;
-    shared_data->data = new_data;
-    shared_data->chunk_num = new_chunk_num;
+    delete[] data_ptr->data;
+    data_ptr->data = new_data;
+    data_ptr->chunk_num = new_chunk_num;
   } else {
-    // Same chunk count, just extending within the last chunk
-    int old_bits_in_last = shared_data->bits_num % CHUNK_SIZE;
+    int old_bits_in_last = data_ptr->bits_num % CHUNK_SIZE;
     int new_bits_in_last = num_bits % CHUNK_SIZE;
     if (new_bits_in_last == 0 && num_bits > 0) {
       new_bits_in_last = CHUNK_SIZE;
     }
-
     if (old_bits_in_last < new_bits_in_last) {
       Word mask;
       if (value) {
         mask = ((1ULL << (new_bits_in_last - old_bits_in_last)) - 1)
                << old_bits_in_last;
-        shared_data->data[shared_data->chunk_num - 1] |= mask;
+        data_ptr->data[data_ptr->chunk_num - 1] |= mask;
       } else {
         mask = ((1ULL << (new_bits_in_last - old_bits_in_last)) - 1)
                << old_bits_in_last;
-        shared_data->data[shared_data->chunk_num - 1] &= ~mask;
+        data_ptr->data[data_ptr->chunk_num - 1] &= ~mask;
       }
     }
   }
-
-  shared_data->bits_num = num_bits;
-  cleanUnusedBits();
+  data_ptr->bits_num = num_bits;
+  data_ptr->cleanUnusedBits();
 }
 
 void BitArray::clear() {
-  // Detach if shared
-  detach();
-
-  delete[] shared_data->data;
-  shared_data->data = nullptr;
-  shared_data->bits_num = 0;
-  shared_data->chunk_num = 0;
+  ensureUnique();
+  delete[] data_ptr->data;
+  data_ptr->data = nullptr;
+  data_ptr->bits_num = 0;
+  data_ptr->chunk_num = 0;
 }
 
 void BitArray::push_back(bool bit) {
-  resize(shared_data->bits_num + 1);
-  set(shared_data->bits_num - 1, bit);
+  ensureUnique();
+  resize(data_ptr->bits_num + 1);
+  set(data_ptr->bits_num - 1, bit);
 }
 
 BitArray &BitArray::operator&=(const BitArray &b) {
-  if (shared_data->bits_num != b.size()) {
+  if (data_ptr->bits_num != b.data_ptr->bits_num) {
     throw std::invalid_argument("arrays' size mismatch");
   }
-
-  // Detach if shared
-  detach();
-
-  for (int i = 0; i < shared_data->chunk_num; i++) {
-    shared_data->data[i] &= b.shared_data->data[i];
+  ensureUnique();
+  for (int i = 0; i < data_ptr->chunk_num; i++) {
+    data_ptr->data[i] &= b.data_ptr->data[i];
   }
-
-  cleanUnusedBits();
+  data_ptr->cleanUnusedBits();
   return *this;
 }
 
 BitArray &BitArray::operator|=(const BitArray &b) {
-  if (shared_data->bits_num != b.size()) {
+  if (data_ptr->bits_num != b.data_ptr->bits_num) {
     throw std::invalid_argument("arrays' size mismatch");
   }
 
-  // Detach if shared
-  detach();
+  ensureUnique();
 
-  for (int i = 0; i < shared_data->chunk_num; i++) {
-    shared_data->data[i] |= b.shared_data->data[i];
+  for (int i = 0; i < data_ptr->chunk_num; i++) {
+    data_ptr->data[i] |= b.data_ptr->data[i];
   }
-
-  cleanUnusedBits();
+  data_ptr->cleanUnusedBits();
   return *this;
 }
 
 BitArray &BitArray::operator^=(const BitArray &b) {
-  if (shared_data->bits_num != b.size()) {
+  if (data_ptr->bits_num != b.data_ptr->bits_num) {
     throw std::invalid_argument("arrays' size mismatch");
   }
 
-  // Detach if shared
-  detach();
+  ensureUnique();
 
-  for (int i = 0; i < shared_data->chunk_num; i++) {
-    shared_data->data[i] ^= b.shared_data->data[i];
+  for (int i = 0; i < data_ptr->chunk_num; i++) {
+    data_ptr->data[i] ^= b.data_ptr->data[i];
+  }
+  data_ptr->cleanUnusedBits();
+  return *this;
+}
+
+BitArray &BitArray::set(int n, bool val) {
+  if (n < 0 || n >= data_ptr->bits_num) {
+    throw std::out_of_range("invalid bit access");
   }
 
-  cleanUnusedBits();
+  ensureUnique();
+
+  int chunk_index = n / CHUNK_SIZE;
+  int bit_index = n % CHUNK_SIZE;
+  if (val) {
+    data_ptr->data[chunk_index] |= 1U << bit_index;
+  } else {
+    data_ptr->data[chunk_index] &= ~(1U << bit_index);
+  }
+  return *this;
+}
+
+BitArray &BitArray::set() {
+  ensureUnique();
+  for (int i = 0; i < data_ptr->chunk_num; ++i) {
+    data_ptr->data[i] = ~0U;
+  }
+  if (data_ptr->chunk_num > 0) {
+    int unused_bits = CHUNK_SIZE - (data_ptr->bits_num % CHUNK_SIZE);
+    if (unused_bits != CHUNK_SIZE) {
+      data_ptr->data[data_ptr->chunk_num - 1] &= ~0U >> unused_bits;
+    }
+  }
+  return *this;
+}
+
+BitArray &BitArray::reset(int n) {
+  if (n < 0 || n >= data_ptr->bits_num) {
+    throw std::out_of_range("invalid bit access");
+  }
+  ensureUnique();
+  int chunk_index = n / CHUNK_SIZE;
+  int bit_index = n % CHUNK_SIZE;
+  data_ptr->data[chunk_index] &= ~(1U << bit_index);
+  return *this;
+}
+
+BitArray &BitArray::reset() {
+  ensureUnique();
+  for (int i = 0; i < data_ptr->chunk_num; i++) {
+    data_ptr->data[i] = 0;
+  }
+  return *this;
+}
+
+bool BitArray::any() const {
+  if (!data_ptr || data_ptr->chunk_num == 0)
+    return false;
+
+  for (int i = 0; i < data_ptr->chunk_num - 1; i++) {
+    if (data_ptr->data[i] != 0)
+      return true;
+  }
+  int used_bits_in_last_chunk = data_ptr->bits_num % CHUNK_SIZE;
+  if (used_bits_in_last_chunk == 0) {
+    return data_ptr->data[data_ptr->chunk_num - 1] != 0;
+  } else {
+    Word mask = (1ULL << used_bits_in_last_chunk) - 1;
+    return (data_ptr->data[data_ptr->chunk_num - 1] & mask) != 0;
+  }
+}
+
+bool BitArray::none() const { return !any(); }
+
+BitArray BitArray::operator~() const {
+  BitArray result(*this);
+  result.ensureUnique();
+  for (int i = 0; i < result.data_ptr->chunk_num; i++) {
+    result.data_ptr->data[i] = ~result.data_ptr->data[i];
+  }
+  result.data_ptr->cleanUnusedBits();
+  return result;
+}
+
+int BitArray::count() const {
+  if (!data_ptr)
+    return 0;
+
+  int total_count = 0;
+  for (int i = 0; i < data_ptr->chunk_num - 1; i++) {
+    Word chunk = data_ptr->data[i];
+    while (chunk) {
+      total_count++;
+      chunk &= chunk - 1;
+    }
+  }
+  if (data_ptr->chunk_num > 0) {
+    Word last_chunk = data_ptr->data[data_ptr->chunk_num - 1];
+    int used_bits_in_last_chunk = data_ptr->bits_num % CHUNK_SIZE;
+    if (used_bits_in_last_chunk > 0) {
+      Word mask = (1ULL << used_bits_in_last_chunk) - 1;
+      last_chunk &= mask;
+    }
+    while (last_chunk) {
+      total_count++;
+      last_chunk &= last_chunk - 1;
+    }
+  }
+  return total_count;
+}
+
+bool BitArray::operator[](int i) const {
+  if (!data_ptr)
+    throw std::out_of_range("BitArray is empty");
+  if (i < 0 || i >= data_ptr->bits_num) {
+    throw std::out_of_range("invalid bit access");
+  }
+  return (data_ptr->data[i / CHUNK_SIZE] >> (i % CHUNK_SIZE)) & 1U;
+}
+
+int BitArray::size() const { return data_ptr ? data_ptr->bits_num : 0; }
+
+bool BitArray::empty() const { return size() == 0; }
+
+std::string BitArray::to_string() const {
+  if (!data_ptr || data_ptr->bits_num == 0)
+    return "";
+  std::string result;
+  result.reserve(data_ptr->bits_num);
+  for (int chunk_index = data_ptr->chunk_num - 1; chunk_index >= 0;
+       chunk_index--) {
+    Word current_chunk = data_ptr->data[chunk_index];
+    int start_bit, end_bit;
+    if (chunk_index == data_ptr->chunk_num - 1) {
+      int used_bits = data_ptr->bits_num % CHUNK_SIZE;
+      if (used_bits == 0)
+        used_bits = CHUNK_SIZE;
+      start_bit = used_bits - 1;
+      end_bit = 0;
+    } else {
+      start_bit = CHUNK_SIZE - 1;
+      end_bit = 0;
+    }
+    for (int bit_index = start_bit; bit_index >= end_bit; bit_index--) {
+      result += (current_chunk & (1ULL << bit_index)) ? '1' : '0';
+    }
+  }
+  return result;
+}
+
+BitArray &BitArray::operator<<=(int n) {
+  if (n < 0)
+    throw std::invalid_argument("negative bits to shift");
+  if (n == 0)
+    return *this;
+  ensureUnique();
+  if (n >= data_ptr->bits_num) {
+    reset();
+    return *this;
+  }
+  int chunk_shifts = n / CHUNK_SIZE;
+  int bit_shifts = n % CHUNK_SIZE;
+  if (chunk_shifts > 0) {
+    for (int i = data_ptr->chunk_num - 1; i >= chunk_shifts; i--) {
+      data_ptr->data[i] = data_ptr->data[i - chunk_shifts];
+    }
+    for (int i = 0; i < chunk_shifts && i < data_ptr->chunk_num; i++) {
+      data_ptr->data[i] = 0;
+    }
+  }
+  if (bit_shifts > 0) {
+    for (int i = data_ptr->chunk_num - 1; i > 0; i--) {
+      data_ptr->data[i] = (data_ptr->data[i] << bit_shifts) |
+                          (data_ptr->data[i - 1] >> (CHUNK_SIZE - bit_shifts));
+    }
+    data_ptr->data[0] <<= bit_shifts;
+  }
+  data_ptr->cleanUnusedBits();
+  return *this;
+}
+
+BitArray &BitArray::operator>>=(int n) {
+  if (n < 0)
+    throw std::invalid_argument("negative bits to shift");
+  if (n == 0)
+    return *this;
+  ensureUnique();
+  if (n >= data_ptr->bits_num) {
+    reset();
+    return *this;
+  }
+  int chunk_shifts = n / CHUNK_SIZE;
+  int bit_shifts = n % CHUNK_SIZE;
+  if (chunk_shifts > 0) {
+    for (int i = 0; i < data_ptr->chunk_num - chunk_shifts; i++) {
+      data_ptr->data[i] = data_ptr->data[i + chunk_shifts];
+    }
+    for (int i = data_ptr->chunk_num - chunk_shifts; i < data_ptr->chunk_num;
+         i++) {
+      data_ptr->data[i] = 0;
+    }
+  }
+  if (bit_shifts > 0) {
+    for (int i = 0; i < data_ptr->chunk_num - 1; i++) {
+      data_ptr->data[i] = (data_ptr->data[i] >> bit_shifts) |
+                          (data_ptr->data[i + 1] << (CHUNK_SIZE - bit_shifts));
+    }
+    data_ptr->data[data_ptr->chunk_num - 1] >>= bit_shifts;
+  }
+  data_ptr->cleanUnusedBits();
   return *this;
 }
 
@@ -237,297 +372,63 @@ BitArray BitArray::operator>>(int n) const {
   return result;
 }
 
-BitArray &BitArray::set(int n, bool val) {
-  if (n < 0 || n >= shared_data->bits_num) {
-    throw std::out_of_range("invalid bit access");
-  }
+BitArray::const_iterator::const_iterator(const BitArray *array, int index)
+    : array(array), index(index) {}
 
-  // Detach if shared
-  detach();
+bool BitArray::const_iterator::operator*() const {
+  if (!array)
+    throw std::logic_error("invalid iterator");
+  return (*array)[index];
+}
 
-  int chunk_index = n / CHUNK_SIZE;
-  int bit_index = n % CHUNK_SIZE;
-
-  if (val) {
-    shared_data->data[chunk_index] |= 1U << bit_index;
-  } else {
-    shared_data->data[chunk_index] &= ~(1U << bit_index);
-  }
-
+BitArray::const_iterator &BitArray::const_iterator::operator++() {
+  ++index;
   return *this;
 }
 
-BitArray &BitArray::set() {
-  // Detach if shared
-  detach();
-
-  for (int i = 0; i < shared_data->chunk_num; ++i) {
-    shared_data->data[i] = ~0U;
-  }
-
-  if (shared_data->chunk_num > 0) {
-    int unused_bits = CHUNK_SIZE - (shared_data->bits_num % CHUNK_SIZE);
-    if (unused_bits != CHUNK_SIZE) {
-      shared_data->data[shared_data->chunk_num - 1] &= ~0U >> unused_bits;
-    }
-  }
-
-  return *this;
+BitArray::const_iterator BitArray::const_iterator::operator++(int) {
+  const_iterator tmp = *this;
+  ++index;
+  return tmp;
 }
 
-BitArray &BitArray::reset(int n) {
-  if (n < 0 || n >= shared_data->bits_num) {
-    throw std::out_of_range("invalid bit access");
-  }
-
-  // Detach if shared
-  detach();
-
-  int chunk_index = n / CHUNK_SIZE;
-  int bit_index = n % CHUNK_SIZE;
-  shared_data->data[chunk_index] &= ~(1U << bit_index);
-
-  return *this;
+bool BitArray::const_iterator::operator==(const const_iterator &other) const {
+  return array == other.array && index == other.index;
 }
 
-BitArray &BitArray::reset() {
-  // Detach if shared
-  detach();
-
-  for (int i = 0; i < shared_data->chunk_num; i++) {
-    shared_data->data[i] = 0;
-  }
-
-  return *this;
+bool BitArray::const_iterator::operator!=(const const_iterator &other) const {
+  return !(*this == other);
 }
 
-bool BitArray::any() const {
-  if (shared_data->chunk_num == 0) {
-    return false;
-  }
-
-  for (int i = 0; i < shared_data->chunk_num - 1; i++) {
-    if (shared_data->data[i] != 0) {
-      return true;
-    }
-  }
-
-  int used_bits_in_last_chunk = shared_data->bits_num % CHUNK_SIZE;
-  if (used_bits_in_last_chunk == 0) {
-    return shared_data->data[shared_data->chunk_num - 1] != 0;
-  } else {
-    Word mask = (1ULL << used_bits_in_last_chunk) - 1;
-    return (shared_data->data[shared_data->chunk_num - 1] & mask) != 0;
-  }
+BitArray::const_iterator BitArray::begin() const {
+  return const_iterator(this, 0);
 }
 
-bool BitArray::none() const { return !any(); }
-
-BitArray BitArray::operator~() const {
-  BitArray result(*this);
-
-  // Detach in the result (since we're modifying it)
-  result.detach();
-
-  for (int i = 0; i < result.shared_data->chunk_num; i++) {
-    result.shared_data->data[i] = ~result.shared_data->data[i];
-  }
-
-  result.cleanUnusedBits();
-  return result;
+BitArray::const_iterator BitArray::end() const {
+  return const_iterator(this, size());
 }
 
-int BitArray::count() const {
-  int total_count = 0;
-
-  for (int i = 0; i < shared_data->chunk_num - 1; i++) {
-    Word chunk = shared_data->data[i];
-    while (chunk) {
-      total_count++;
-      chunk &= chunk - 1;
-    }
-  }
-
-  if (shared_data->chunk_num > 0) {
-    Word last_chunk = shared_data->data[shared_data->chunk_num - 1];
-    int used_bits_in_last_chunk = shared_data->bits_num % CHUNK_SIZE;
-    if (used_bits_in_last_chunk > 0) {
-      Word mask = (1ULL << used_bits_in_last_chunk) - 1;
-      last_chunk &= mask;
-    }
-    while (last_chunk) {
-      total_count++;
-      last_chunk &= last_chunk - 1;
-    }
-  }
-
-  return total_count;
-}
-
-// Const accessor - doesn't detach
-bool BitArray::operator[](int i) const {
-  if (i < 0 || i >= shared_data->bits_num) {
-    throw std::out_of_range("invalid bit access");
-  }
-
-  return (shared_data->data[i / CHUNK_SIZE] >> (i % CHUNK_SIZE)) & 1U;
-}
-
-// Non-const accessor - detaches if needed
-bool BitArray::at(int i) {
-  if (i < 0 || i >= shared_data->bits_num) {
-    throw std::out_of_range("invalid bit access");
-  }
-
-  // Detach if shared (because caller might modify the bit)
-  detach();
-
-  return (shared_data->data[i / CHUNK_SIZE] >> (i % CHUNK_SIZE)) & 1U;
-}
-
-int BitArray::size() const { return shared_data->bits_num; }
-
-bool BitArray::empty() const { return shared_data->bits_num == 0; }
-
-std::string BitArray::to_string() const {
-  std::string result;
-  result.reserve(shared_data->bits_num);
-
-  if (shared_data->bits_num == 0) {
-    return result;
-  }
-
-  for (int chunk_index = shared_data->chunk_num - 1; chunk_index >= 0;
-       chunk_index--) {
-    Word current_chunk = shared_data->data[chunk_index];
-    int start_bit, end_bit;
-
-    if (chunk_index == shared_data->chunk_num - 1) {
-      int used_bits = shared_data->bits_num % CHUNK_SIZE;
-      if (used_bits == 0) {
-        used_bits = CHUNK_SIZE;
-      }
-      start_bit = used_bits - 1;
-      end_bit = 0;
-    } else {
-      start_bit = CHUNK_SIZE - 1;
-      end_bit = 0;
-    }
-
-    for (int bit_index = start_bit; bit_index >= end_bit; bit_index--) {
-      result += (current_chunk & (1ULL << bit_index)) ? '1' : '0';
-    }
-  }
-
-  return result;
-}
-
-BitArray &BitArray::operator<<=(int n) {
-  if (n < 0) {
-    throw std::invalid_argument("negative bits to shift");
-  }
-
-  if (n == 0) {
-    return *this;
-  }
-
-  // Detach if shared
-  detach();
-
-  if (n >= shared_data->bits_num) {
-    reset();
-    return *this;
-  }
-
-  int chunk_shifts = n / CHUNK_SIZE;
-  int bit_shifts = n % CHUNK_SIZE;
-
-  if (chunk_shifts > 0) {
-    for (int i = shared_data->chunk_num - 1; i >= chunk_shifts; i--) {
-      shared_data->data[i] = shared_data->data[i - chunk_shifts];
-    }
-    for (int i = 0; i < chunk_shifts && i < shared_data->chunk_num; i++) {
-      shared_data->data[i] = 0;
-    }
-  }
-
-  if (bit_shifts > 0) {
-    for (int i = shared_data->chunk_num - 1; i > 0; i--) {
-      shared_data->data[i] =
-          (shared_data->data[i] << bit_shifts) |
-          (shared_data->data[i - 1] >> (CHUNK_SIZE - bit_shifts));
-    }
-    shared_data->data[0] <<= bit_shifts;
-  }
-
-  cleanUnusedBits();
-  return *this;
-}
-
-BitArray &BitArray::operator>>=(int n) {
-  if (n < 0) {
-    throw std::invalid_argument("negative bits to shift");
-  }
-
-  if (n == 0) {
-    return *this;
-  }
-
-  // Detach if shared
-  detach();
-
-  if (n >= shared_data->bits_num) {
-    reset();
-    return *this;
-  }
-
-  int chunk_shifts = n / CHUNK_SIZE;
-  int bit_shifts = n % CHUNK_SIZE;
-
-  if (chunk_shifts > 0) {
-    for (int i = 0; i < shared_data->chunk_num - chunk_shifts; i++) {
-      shared_data->data[i] = shared_data->data[i + chunk_shifts];
-    }
-    for (int i = shared_data->chunk_num - chunk_shifts;
-         i < shared_data->chunk_num; i++) {
-      shared_data->data[i] = 0;
-    }
-  }
-
-  if (bit_shifts > 0) {
-    for (int i = 0; i < shared_data->chunk_num - 1; i++) {
-      shared_data->data[i] =
-          (shared_data->data[i] >> bit_shifts) |
-          (shared_data->data[i + 1] << (CHUNK_SIZE - bit_shifts));
-    }
-    shared_data->data[shared_data->chunk_num - 1] >>= bit_shifts;
-  }
-
-  cleanUnusedBits();
-  return *this;
-}
+long BitArray::use_count() const { return data_ptr ? data_ptr.use_count() : 0; }
 
 bool operator==(const BitArray &a, const BitArray &b) {
-  if (a.size() != b.size()) {
+  if (a.size() != b.size())
     return false;
-  }
-
-  int full_chunks = a.size() / a.CHUNK_SIZE;
+  if (!a.data_ptr || !b.data_ptr)
+    return a.data_ptr.get() == b.data_ptr.get();
+  int full_chunks = a.data_ptr->bits_num / BitArray::CHUNK_SIZE;
   for (int i = 0; i < full_chunks; i++) {
-    if (a.shared_data->data[i] != b.shared_data->data[i]) {
+    if (a.data_ptr->data[i] != b.data_ptr->data[i]) {
       return false;
     }
   }
-
-  int remaining_bits = a.size() % a.CHUNK_SIZE;
+  int remaining_bits = a.data_ptr->bits_num % BitArray::CHUNK_SIZE;
   if (remaining_bits > 0) {
     Word mask = (1ULL << remaining_bits) - 1;
-    if ((a.shared_data->data[full_chunks] & mask) !=
-        (b.shared_data->data[full_chunks] & mask)) {
+    if ((a.data_ptr->data[full_chunks] & mask) !=
+        (b.data_ptr->data[full_chunks] & mask)) {
       return false;
     }
   }
-
   return true;
 }
 
@@ -537,7 +438,6 @@ BitArray operator&(const BitArray &b1, const BitArray &b2) {
   if (b1.size() != b2.size()) {
     throw std::invalid_argument("arrays' size mismatch");
   }
-
   BitArray result(b1);
   result &= b2;
   return result;
@@ -547,7 +447,6 @@ BitArray operator|(const BitArray &b1, const BitArray &b2) {
   if (b1.size() != b2.size()) {
     throw std::invalid_argument("arrays' size mismatch");
   }
-
   BitArray result(b1);
   result |= b2;
   return result;
@@ -557,7 +456,6 @@ BitArray operator^(const BitArray &b1, const BitArray &b2) {
   if (b1.size() != b2.size()) {
     throw std::invalid_argument("arrays' size mismatch");
   }
-
   BitArray result(b1);
   result ^= b2;
   return result;
