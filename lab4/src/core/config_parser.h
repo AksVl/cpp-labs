@@ -1,4 +1,5 @@
 #pragma once
+#include "converter.h"
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -52,5 +53,10 @@ class ConfigParser {
 public:
   ConfigParser() {}
   ~ConfigParser(){};
-  std::vector<ConfigLine *> parse(std::string filename);
+  std::vector<Converter *> parse(std::string filename);
+  static void checkSignature(ArgumentsParser arguments,
+                             std::string expectedSignature);
+
+private:
+  std::vector<ConfigLine *> parseToConfigLines(std::string filename);
 };

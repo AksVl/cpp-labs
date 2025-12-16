@@ -9,6 +9,16 @@
 #define CONFIG_EXCEPTION_MSG "Config error: "
 #define PROCESSING_EXCEPTION_MSG "Processing error: "
 
+#define UNREGISTERED_CONVERTER_MSG "unknown converterName"
+#define ARGUMENTS_SIGNATURE_MISMATCH_MSG                                       \
+  "argument don't match expected signature"
+
+#define UNABLE_TO_OPEN_MSG "cannot open "
+#define UNABLE_TO_READ_HEADER_MSG "cannot read header "
+#define UNSUPPORTED_FORMAT_HEADER_MSG                                          \
+  "file's header does not match expected format header "
+#define OUT_OF_RANGE_SAMPLE_MSG "cannot move to a sample that is out of range "
+
 class SoundProcessorException : public std::exception {
   std::string message_;
 

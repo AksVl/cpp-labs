@@ -10,19 +10,16 @@ MuteConverter::MuteConverter(int startSecond, int endSecond) {
 void MuteConverter::process(const std::vector<Sample *> inputs, Sample *output,
                             size_t samplesCount) {
   if (inputs.empty() || !output) {
-    // Just clear output if no input
     memset(output, 0, samplesCount * sizeof(Sample));
     currentSample += samplesCount;
     return;
   }
-
-  Sample *inputBuffer = inputs[0]; // Use first input
-
+  Sample *inputBuffer = inputs[0];
   for (size_t i = 0; i < samplesCount; ++i) {
     if (currentSample >= startSample && currentSample < endSample) {
-      output[i] = 0; // Mute: set to silence
+      output[i] = 0;
     } else {
-      output[i] = inputBuffer[i]; // Copy input
+      output[i] = inputBuffer[i];
     }
     ++currentSample;
   }

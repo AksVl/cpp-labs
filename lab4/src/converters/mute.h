@@ -13,5 +13,5 @@ public:
 private:
   int64_t startSample;
   int64_t endSample;
-  int64_t currentSample = 0; // Track position in audio
+  int64_t currentSample = 0;
 };

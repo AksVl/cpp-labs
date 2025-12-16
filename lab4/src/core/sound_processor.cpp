@@ -73,32 +73,37 @@ void SoundProcessor::showHelp() {
   std::cout << "  • Sample rate: 44100 Hz\n";
   std::cout << "  • Bits per sample: 16 (signed, little-endian)\n\n";
 
-  // Show available converters from registry
-  ConverterRegistry registry;
-  std::cout << "Available Converters:\n";
-  std::cout << "  mute <start> <end>        - Mute audio between start and end "
-               "seconds\n";
-  std::cout << "  mix <$n> [offset]         - Mix with input file $n (1-based) "
-               "at offset seconds\n";
-  std::cout << "  gain <factor>            - Multiply volume by factor (e.g., "
-               "0.5, 1.5)\n\n";
+  //   // Show available converters from registry
+  //   ConverterRegistry registry;
+  //   std::cout << "Available Converters:\n";
+  //   std::cout << "  mute <start> <end>        - Mute audio between start and
+  //   end "
+  //                "seconds\n";
+  //   std::cout << "  mix <$n> [offset]         - Mix with input file $n
+  //   (1-based) "
+  //                "at offset seconds\n";
+  //   std::cout << "  gain <factor>            - Multiply volume by factor
+  //   (e.g., "
+  //                "0.5, 1.5)\n\n";
 
-  std::cout << "Notes:\n";
-  std::cout
-      << "  • $n refers to input file number (e.g., $1 = first input file)\n";
-  std::cout << "  • All times are in seconds (floating point allowed)\n";
-  std::cout << "  • Output is clamped to int16 range [-32768, 32767]\n\n";
+  //   std::cout << "Notes:\n";
+  //   std::cout
+  //       << "  • $n refers to input file number (e.g., $1 = first input
+  //       file)\n";
+  //   std::cout << "  • All times are in seconds (floating point allowed)\n";
+  //   std::cout << "  • Output is clamped to int16 range [-32768, 32767]\n\n";
 
-  std::cout << "Example:\n";
-  std::cout
-      << "  sound_processor -c config.txt output.wav input1.wav input2.wav\n\n";
-  std::cout << "Config file example:\n";
-  std::cout << "  # Mute first 30 seconds\n";
-  std::cout << "  mute 0 30\n";
-  std::cout << "  # Mix with second input starting at 10 seconds\n";
-  std::cout << "  mix $2 10\n";
-  std::cout << "  # Increase volume by 1.5x\n";
-  std::cout << "  gain 1.5\n";
+  //   std::cout << "Example:\n";
+  //   std::cout
+  //       << "  sound_processor -c config.txt output.wav input1.wav
+  //       input2.wav\n\n";
+  //   std::cout << "Config file example:\n";
+  //   std::cout << "  # Mute first 30 seconds\n";
+  //   std::cout << "  mute 0 30\n";
+  //   std::cout << "  # Mix with second input starting at 10 seconds\n";
+  //   std::cout << "  mix $2 10\n";
+  //   std::cout << "  # Increase volume by 1.5x\n";
+  //   std::cout << "  gain 1.5\n";
 }
 
 void SoundProcessor::run() {

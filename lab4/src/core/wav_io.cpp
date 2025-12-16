@@ -2,12 +2,6 @@
 #include "exceptions.h"
 #include <cstring>
 
-#define UNABLE_TO_OPEN_MSG "cannot open "
-#define UNABLE_TO_READ_HEADER_MSG "cannot read header "
-#define UNSUPPORTED_FORMAT_HEADER_MSG                                          \
-  "file's header does not match expected format header "
-#define OUT_OF_RANGE_SAMPLE_MSG "cannot move to a sample that is out of range "
-
 WavReader::WavReader(const std::string &filename) {
   file = fopen(filename.c_str(), "rb");
   if (file == nullptr) {

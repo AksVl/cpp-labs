@@ -1,11 +1,13 @@
 #pragma once
 #include "config_parser.h"
 #include "converter.h"
+#include <functional>
 #include <map>
 
 typedef struct ConverterInfo {
   std::string signature;
   std::string description;
+  std::function<Converter *(ArgumentsParser arguments)> factory;
 } ConverterInfo;
 
 class ConverterRegistry {
@@ -16,5 +18,6 @@ public:
 
 private:
   std::map<std::string, ConverterInfo> registeredConverters;
+  std::function<Converter *(ArgumentsParser arguments)> factory;
   void registerConverters();
 };

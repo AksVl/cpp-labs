@@ -1,8 +1,10 @@
 #include "config_parser.h"
 #include "exceptions.h"
+#include "registry.h"
 #include <iostream>
 
-std::vector<ConfigLine *> ConfigParser::parse(std::string filename) {
+std::vector<ConfigLine *>
+ConfigParser::parseToConfigLines(std::string filename) {
   std::vector<ConfigLine *> result;
   std::ifstream file(filename);
 
@@ -37,6 +39,48 @@ std::vector<ConfigLine *> ConfigParser::parse(std::string filename) {
   }
 
   return result;
+}
+
+std::vector<Converter *> ConfigParser::parse(std::string filename) {
+  ConverterRegistry *registry = new ConverterRegistry();
+  std::vector<ConfigLine *> config = parseToConfigLines(filename);
+  std::vector<Converter *> result;
+  for (ConfigLine *line : config) {
+    result.emplace_back(registry->createConverter(*line));
+    delete line;
+  }
+  delete registry;
+  return result;
+}
+
+void ConfigParser::checkSignature(ArgumentsParser arguments,
+                                  std::string expectedSignature) {
+  for (int i = 0; i < expectedSignature.length(); i++) {
+    char argType = expectedSignature[i];
+    switch (argType) {
+    case 'd':
+      try {
+        arguments.getDoubleArgument(i);
+      } catch (...) {
+        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
+      }
+      break;
+    case 'i':
+      try {
+        arguments.getIntArgument(i);
+      } catch (...) {
+        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
+      }
+      break;
+    case 's':
+      try {
+        arguments.getStringArgument(i);
+      } catch (...) {
+        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
+      }
+      break;
+    }
+  }
 }
 
 double ArgumentsParser::getDoubleArgument(int argumentNumber) {
