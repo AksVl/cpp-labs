@@ -6,7 +6,7 @@
 class MixConverter : public Converter {
 public:
   MixConverter(int inputForMixIndex, int offsetSeconds);
-  void process(const std::vector<Sample *> inputs, Sample *output,
+  void process(Sample *mainInputBuffer, const std::vector<WavReader *> inputs,
                size_t samplesCount);
   ~MixConverter() override = default;
 

@@ -4,7 +4,8 @@
 
 class Converter {
 public:
-  virtual void process(const std::vector<Sample *> input, Sample *output,
+  virtual void process(Sample *mainInputBuffer,
+                       const std::vector<WavReader *> input,
                        size_t samplesCount) = 0;
   virtual ~Converter() = default;
   static int64_t secondsToSamples(double seconds);

@@ -17,7 +17,4 @@ private:
   std::vector<WavReader *> inputs;
   std::vector<Converter *> converters;
   WavWritter *output;
-
-  void processChunk(std::vector<Sample *> inputs, Sample *output,
-                    size_t length);
 };

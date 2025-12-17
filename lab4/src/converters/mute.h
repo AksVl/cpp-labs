@@ -6,7 +6,7 @@
 class MuteConverter : public Converter {
 public:
   MuteConverter(int startSecond, int endSecond);
-  void process(const std::vector<Sample *> inputs, Sample *output,
+  void process(Sample *mainBuffer, const std::vector<WavReader *> inputs,
                size_t samplesCount);
   ~MuteConverter() override = default;
 

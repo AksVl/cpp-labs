@@ -27,42 +27,22 @@ Pipeline::~Pipeline() {
   delete output;
 }
 
-void Pipeline::processChunk(std::vector<Sample *> inputs, Sample *output,
-                            size_t length) {
-  if (converters.empty()) {
-    if (!inputs.empty() && inputs[0]) {
-      memcpy(output, inputs[0], length * sizeof(Sample));
-    }
-    return;
-  }
-  for (auto converter : converters) {
-    converter->process(inputs, output, length);
-    inputs[0] = output;
-  }
-}
-
 void Pipeline::process() {
-  Sample buffer[BUFFER_SIZE];
-  std::vector<Sample *> inputsBuffers;
-  size_t actualReadSize = BUFFER_SIZE;
   while (true) {
-    inputsBuffers.clear();
-    bool allInputsEOF = true;
-    memset(buffer, 0, BUFFER_SIZE * sizeof(Sample));
-    actualReadSize = BUFFER_SIZE;
-    for (auto input : inputs) {
-      if (!input->eof()) {
-        allInputsEOF = false;
-        input->readChunk();
-        if (input->getPosition() > 0) {
-        }
-      }
-      inputsBuffers.push_back(input->getBuffer());
-    }
-    if (allInputsEOF) {
+    // bool allInputsEof = true;
+    // for (auto input : inputs) {
+    //   if (!input->eof()) {
+    //     allInputsEof = false;
+    //   }
+    // }
+    if (inputs[0]->eof()) {
       break;
     }
-    processChunk(inputsBuffers, buffer, BUFFER_SIZE);
+    inputs[0]->readChunk();
+    Sample *buffer = inputs[0]->getBuffer();
+    for (auto converter : converters) {
+      converter->process(buffer, inputs, BUFFER_SIZE);
+    }
     output->writeSamples(buffer, BUFFER_SIZE);
   }
   output->endWriting();

@@ -1,5 +1,6 @@
 #include "mute.h"
 #include <cstring>
+#include <iostream>
 
 MuteConverter::MuteConverter(int startSecond, int endSecond) {
   startSample = secondsToSamples(startSecond);
@@ -7,19 +8,17 @@ MuteConverter::MuteConverter(int startSecond, int endSecond) {
   currentSample = 0;
 }
 
-void MuteConverter::process(const std::vector<Sample *> inputs, Sample *output,
+void MuteConverter::process(Sample *mainBuffer,
+                            const std::vector<WavReader *> inputs,
                             size_t samplesCount) {
-  if (inputs.empty() || !output) {
-    memset(output, 0, samplesCount * sizeof(Sample));
+  if (inputs.empty() || !mainBuffer) {
+    memset(mainBuffer, 0, samplesCount * sizeof(Sample));
     currentSample += samplesCount;
     return;
   }
-  Sample *inputBuffer = inputs[0];
   for (size_t i = 0; i < samplesCount; ++i) {
     if (currentSample >= startSample && currentSample < endSample) {
-      output[i] = 0;
-    } else {
-      output[i] = inputBuffer[i];
+      mainBuffer[i] = 0;
     }
     ++currentSample;
   }
