@@ -45,7 +45,6 @@ void Pipeline::process() {
   Sample buffer[BUFFER_SIZE];
   std::vector<Sample *> inputsBuffers;
   size_t actualReadSize = BUFFER_SIZE;
-
   while (true) {
     inputsBuffers.clear();
     bool allInputsEOF = true;

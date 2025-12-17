@@ -14,9 +14,15 @@ void ConverterRegistry::registerConverters() {
         return new MuteConverter(arguments.getIntArgument(0),
                                  arguments.getIntArgument(1));
       }};
+
+  registeredConverters[MIX_CONFIG_NAME] = {
+      MIX_SIGNATURE, MIX_HELP_MSG, factory = [](ArgumentsParser arguments) {
+        ConfigParser::checkSignature(arguments, MIX_SIGNATURE);
+        return new MixConverter(arguments.getInputNumber(0),
+                                arguments.getIntArgument(1));
+      }};
 }
 
-// call it from config parser, and return a vector of converters to pipeline
 Converter *ConverterRegistry::createConverter(ConfigLine configLine) {
   if (registeredConverters.find(configLine.converterName) ==
       registeredConverters.end()) {

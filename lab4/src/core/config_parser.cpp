@@ -72,6 +72,12 @@ void ConfigParser::checkSignature(ArgumentsParser arguments,
         throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
       }
       break;
+    case 'I':
+      try {
+        arguments.getInputNumber(i);
+      } catch (...) {
+        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
+      }
     case 's':
       try {
         arguments.getStringArgument(i);
@@ -105,4 +111,16 @@ std::string ArgumentsParser::getStringArgument(int argumentNumber) {
     throw std::out_of_range("Argument index out of range");
   }
   return args[argumentNumber];
+}
+
+int ArgumentsParser::getInputNumber(int argumentNumber) {
+  if (argumentNumber < 0 ||
+      static_cast<size_t>(argumentNumber) >= args.size()) {
+    throw std::out_of_range("Argument index out of range");
+  }
+  std::string stringArgument = this->getStringArgument(argumentNumber);
+  if (stringArgument.c_str()[0] == '$') {
+    return std::stoi(stringArgument.substr(1));
+  }
+  throw std::invalid_argument("Argument is not a number");
 }

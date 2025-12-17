@@ -8,6 +8,7 @@ using Sample = int16_t;
 
 #pragma pack(push, 1)
 struct WavHeader {
+  //this should be in constants
     char chunkId[4] = {'R', 'I', 'F', 'F'};
     uint32_t chunkSize;
     char format[4] = {'W', 'A', 'V', 'E'};

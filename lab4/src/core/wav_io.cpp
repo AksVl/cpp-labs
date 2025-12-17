@@ -112,9 +112,7 @@ void WavReader::readChunk() {
     return;
   }
 
-  // Clear the buffer
   memset(buffer, 0, BUFFER_SIZE * sizeof(Sample));
-
   int64_t leftInFile = length - position;
   size_t samplesToRead = static_cast<size_t>(
       std::min(leftInFile, static_cast<int64_t>(BUFFER_SIZE)));
@@ -128,7 +126,8 @@ void WavReader::readChunk() {
   position += samplesRead;
   bufferSize = samplesRead;
 
-  // Clear any unused portion of buffer
+  // is it necessary?
+  //  Clear any unused portion of buffer
   if (samplesRead < BUFFER_SIZE) {
     memset(buffer + samplesRead, 0,
            (BUFFER_SIZE - samplesRead) * sizeof(Sample));

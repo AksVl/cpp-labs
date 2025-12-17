@@ -8,4 +8,5 @@ public:
                        size_t samplesCount) = 0;
   virtual ~Converter() = default;
   static int64_t secondsToSamples(double seconds);
+  static Sample clamp16(double sample);
 };

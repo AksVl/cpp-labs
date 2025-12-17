@@ -28,6 +28,7 @@ public:
   double getDoubleArgument(int argumentNumber);
   int getIntArgument(int argumentNumber);
   std::string getStringArgument(int argumentNumber);
+  int getInputNumber(int argumentNumber);
   size_t size() const { return args.size(); }
 
 private:
