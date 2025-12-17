@@ -1,29 +1,37 @@
 #include "core/exceptions.h"
 #include "core/sound_processor.h"
 #include <iostream>
+#include <map>
+#include <typeindex>
+
+typedef struct exceptionReturnCode {
+  int returnCode;
+  std::string message;
+} exceptionReturnCode;
 
 int main(int argc, char *argv[]) {
+
+  std::map<std::type_index, exceptionReturnCode> returnCodes;
+  returnCodes[typeid(CmdlineException)] = {1, CMDLINE_EXCEPTION_MSG};
+  returnCodes[typeid(IoException)] = {2, IO_EXCEPTION_MSG};
+  returnCodes[typeid(UnsupportedFormatException)] = {
+      3, UNSUPPORTED_FORMAT_EXCEPTION_MSG};
+  returnCodes[typeid(ConfigException)] = {4, CONFIG_EXCEPTION_MSG};
+  returnCodes[typeid(ProcessingException)] = {5, PROCESSING_EXCEPTION_MSG};
+
   try {
     SoundProcessor processor(argc, argv);
     processor.run();
     return 0;
-  } catch (const CmdlineException &e) {
-    std::cerr << "Command line error: " << e.what() << std::endl;
-    return 1;
-  } catch (const IoException &e) {
-    std::cerr << "I/O error: " << e.what() << std::endl;
-    return 2;
-  } catch (const UnsupportedFormatException &e) {
-    std::cerr << "Format error: " << e.what() << std::endl;
-    return 3;
-  } catch (const ConfigException &e) {
-    std::cerr << "Configuration error: " << e.what() << std::endl;
-    return 4;
-  } catch (const ProcessingException &e) {
-    std::cerr << "Processing error: " << e.what() << std::endl;
-    return 5;
-  } catch (const std::exception &e) {
-    std::cerr << "Unknown error: " << e.what() << std::endl;
+  } catch (SoundProcessorException &e) {
+    std::type_index eType = typeid(e);
+    auto it = returnCodes.find(eType);
+    if (it != returnCodes.end()) {
+      std::cerr << it->second.message << e.what() << std::endl;
+      return it->second.returnCode;
+    }
+  } catch (...) {
+    std::cerr << UNKNOWN_EXCEPTION_MSG << std::endl;
     return -1;
   }
 }
