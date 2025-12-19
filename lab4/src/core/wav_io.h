@@ -59,9 +59,6 @@ public:
   void writeSamples(Sample *buffer, size_t bufferLength);
   void endWriting();
   
-  // For debugging
-  int64_t getSamplesWritten() const { return samplesWritten; }
-
 private:
   FILE *file = nullptr;
   int64_t samplesWritten = 0;

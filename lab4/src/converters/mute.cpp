@@ -11,15 +11,10 @@ MuteConverter::MuteConverter(int startSecond, int endSecond) {
 void MuteConverter::process(Sample *mainBuffer,
                             const std::vector<WavReader *> inputs,
                             size_t samplesCount) {
-  if (inputs.empty() || !mainBuffer) {
-    memset(mainBuffer, 0, samplesCount * sizeof(Sample));
-    currentSample += samplesCount;
-    return;
-  }
-  for (size_t i = 0; i < samplesCount; ++i) {
+  for (size_t i = 0; i < samplesCount; i++) {
     if (currentSample >= startSample && currentSample < endSample) {
       mainBuffer[i] = 0;
     }
-    ++currentSample;
+    currentSample++;
   }
 }

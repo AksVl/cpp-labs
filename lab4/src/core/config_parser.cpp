@@ -9,15 +9,12 @@ ConfigParser::parseToConfigLines(std::string filename) {
   std::ifstream file(filename);
 
   if (!file.is_open()) {
-    throw IoException("Cannot open config file: " + filename);
+    throw IoException(UNABLE_TO_OPEN_CONFIG_FILE_MSG);
   }
-
   std::string line;
   int lineNum = 0;
-
   while (std::getline(file, line)) {
     lineNum++;
-
     // Remove comments (starting with #)
     size_t commentPos = line.find('#');
     if (commentPos != std::string::npos) {
@@ -92,7 +89,7 @@ void ConfigParser::checkSignature(ArgumentsParser arguments,
 double ArgumentsParser::getDoubleArgument(int argumentNumber) {
   if (argumentNumber < 0 ||
       static_cast<size_t>(argumentNumber) >= args.size()) {
-    throw std::out_of_range("Argument index out of range");
+    throw ConfigException(ARGUMENT_INDEX_OUT_OF_RANGE_MSG);
   }
   return std::stod(args[argumentNumber]);
 }
@@ -100,7 +97,7 @@ double ArgumentsParser::getDoubleArgument(int argumentNumber) {
 int ArgumentsParser::getIntArgument(int argumentNumber) {
   if (argumentNumber < 0 ||
       static_cast<size_t>(argumentNumber) >= args.size()) {
-    throw std::out_of_range("Argument index out of range");
+    throw ConfigException(ARGUMENT_INDEX_OUT_OF_RANGE_MSG);
   }
   return std::stoi(args[argumentNumber]);
 }
@@ -108,19 +105,19 @@ int ArgumentsParser::getIntArgument(int argumentNumber) {
 std::string ArgumentsParser::getStringArgument(int argumentNumber) {
   if (argumentNumber < 0 ||
       static_cast<size_t>(argumentNumber) >= args.size()) {
-    throw std::out_of_range("Argument index out of range");
+    throw ConfigException(ARGUMENT_INDEX_OUT_OF_RANGE_MSG);
   }
   return args[argumentNumber];
 }
 
 int ArgumentsParser::getInputNumber(int argumentNumber) {
-  if (argumentNumber < 0 ||
-      static_cast<size_t>(argumentNumber) >= args.size()) {
-    throw std::out_of_range("Argument index out of range");
-  }
   std::string stringArgument = this->getStringArgument(argumentNumber);
-  if (stringArgument.c_str()[0] == '$') {
-    return std::stoi(stringArgument.substr(1));
+  try {
+    if (stringArgument.c_str()[0] == '$') {
+      return std::stoi(stringArgument.substr(1));
+    }
+  } catch (...) {
+    throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
   }
-  throw std::invalid_argument("Argument is not a number");
+  return -1;
 }

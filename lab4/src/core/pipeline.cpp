@@ -28,16 +28,7 @@ Pipeline::~Pipeline() {
 }
 
 void Pipeline::process() {
-  while (true) {
-    // bool allInputsEof = true;
-    // for (auto input : inputs) {
-    //   if (!input->eof()) {
-    //     allInputsEof = false;
-    //   }
-    // }
-    if (inputs[0]->eof()) {
-      break;
-    }
+  while (!inputs[0]->eof()) {
     inputs[0]->readChunk();
     Sample *buffer = inputs[0]->getBuffer();
     for (auto converter : converters) {
