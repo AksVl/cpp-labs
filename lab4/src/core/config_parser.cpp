@@ -56,31 +56,16 @@ void ConfigParser::checkSignature(ArgumentsParser arguments,
     char argType = expectedSignature[i];
     switch (argType) {
     case 'd':
-      try {
-        arguments.getDoubleArgument(i);
-      } catch (...) {
-        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
-      }
+      arguments.getDoubleArgument(i);
       break;
     case 'i':
-      try {
-        arguments.getIntArgument(i);
-      } catch (...) {
-        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
-      }
+      arguments.getIntArgument(i);
       break;
     case 'I':
-      try {
-        arguments.getInputReader(i);
-      } catch (...) {
-        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
-      }
+      arguments.getInputReader(i);
+      break;
     case 's':
-      try {
-        arguments.getStringArgument(i);
-      } catch (...) {
-        throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
-      }
+      arguments.getStringArgument(i);
       break;
     }
   }
@@ -113,14 +98,17 @@ std::string ArgumentsParser::getStringArgument(int argumentNumber) {
 WavReader *ArgumentsParser::getInputReader(int argumentNumber) {
   std::string stringArgument = this->getStringArgument(argumentNumber);
   int inputNumber;
-  try {
-    if (stringArgument.c_str()[0] == '$') {
+  if (stringArgument.c_str()[0] == '$') {
+    try {
       inputNumber = std::stoi(stringArgument.substr(1));
-      return new WavReader(inputFiles[inputNumber-1]);
-    } else {
+    } catch (...) {
       throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
     }
-  } catch (...) {
+    if (inputNumber < 1 || inputNumber > inputFiles.size()) {
+      throw ConfigException(MISSING_CONFIG_STATED_INPUT_MSG);
+    }
+    return new WavReader(inputFiles[inputNumber - 1]);
+  } else {
     throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
   }
   return nullptr;
