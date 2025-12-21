@@ -16,17 +16,14 @@ public:
       if (end == std::string::npos) {
         end = line.length();
       }
-
       if (end > start) {
         std::string arg = line.substr(start, end - start);
         args.push_back(arg);
       }
-
       start = end + 1;
     }
     this->inputFiles = inputFiles;
   }
-
   ~ArgumentsParser(){};
   double getDoubleArgument(int argumentNumber);
   int getIntArgument(int argumentNumber);

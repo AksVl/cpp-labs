@@ -2,7 +2,6 @@
 #include <limits>
 
 int64_t Converter::secondsToSamples(double seconds) {
-  // fuck 44100, this should be a constant
   return static_cast<int64_t>(seconds * 44100);
 }
 

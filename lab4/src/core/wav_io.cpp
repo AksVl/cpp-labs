@@ -22,8 +22,6 @@ WavReader::~WavReader() {
 
 void WavReader::readHeader() {
   fseek(file, 0, SEEK_SET);
-
-  // Read RIFF header
   char riff[4];
   if (fread(riff, 1, 4, file) != 4) {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
@@ -32,12 +30,9 @@ void WavReader::readHeader() {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
   }
 
-  // Read chunk size
   if (fread(&header.chunkSize, 4, 1, file) != 1) {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
   }
-
-  // Read format
   char wave[4];
   if (fread(wave, 1, 4, file) != 4) {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
@@ -45,37 +40,24 @@ void WavReader::readHeader() {
   if (memcmp(wave, "WAVE", 4) != 0) {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
   }
-
-  // Now find fmt and data chunks (they might not be in order)
   bool fmtFound = false, dataFound = false;
-
   while (!fmtFound || !dataFound) {
     char chunkId[4];
     uint32_t chunkSize;
-
-    // Read chunk ID
     if (fread(chunkId, 1, 4, file) != 4) {
       throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
     }
-
-    // Read chunk size
     if (fread(&chunkSize, 4, 1, file) != 1) {
       throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
     }
-
-    // Check which chunk this is
     if (memcmp(chunkId, "fmt ", 4) == 0) {
       fmtFound = true;
-
-      // Read fmt chunk data
       fread(&header.audioFormat, 2, 1, file);
       fread(&header.numChannels, 2, 1, file);
       fread(&header.sampleRate, 4, 1, file);
       fread(&header.byteRate, 4, 1, file);
       fread(&header.blockAlign, 2, 1, file);
       fread(&header.bitsPerSample, 2, 1, file);
-
-      // Skip any extra bytes in fmt chunk (if subchunk1Size > 16)
       if (chunkSize > 16) {
         fseek(file, chunkSize - 16, SEEK_CUR);
       }
@@ -84,11 +66,8 @@ void WavReader::readHeader() {
       header.subchunk2Size = chunkSize;
       dataStartPos = ftell(file);
       length = chunkSize / sizeof(Sample);
-
-      // Don't skip - this is where the audio data starts
       break;
     } else {
-      // Skip other chunks (like LIST, INFO, JUNK, etc.)
       fseek(file, chunkSize, SEEK_CUR);
     }
   }
@@ -99,7 +78,6 @@ void WavReader::readHeader() {
 }
 
 void WavReader::checkFormat() {
-  // Check format requirements
   if (header.audioFormat != 1 || header.numChannels != 1 ||
       header.sampleRate != 44100 || header.bitsPerSample != 16) {
     throw UnsupportedFormatException(UNSUPPORTED_FORMAT_HEADER_MSG);
@@ -125,9 +103,6 @@ void WavReader::readChunk() {
   size_t samplesRead = fread(buffer, sizeof(Sample), samplesToRead, file);
   position += samplesRead;
   bufferSize = samplesRead;
-
-  // is it necessary?
-  //  Clear any unused portion of buffer
   if (samplesRead < BUFFER_SIZE) {
     memset(buffer + samplesRead, 0,
            (BUFFER_SIZE - samplesRead) * sizeof(Sample));
@@ -148,8 +123,6 @@ WavWritter::WavWritter(const std::string &filename) {
   if (!file) {
     throw IoException(UNABLE_TO_OPEN_MSG + filename);
   }
-  // Don't write header yet - we'll write it at the end with correct size
-  // But we need to write a placeholder to reserve space
   writeHeader(0);
 }
 
@@ -163,11 +136,7 @@ WavWritter::~WavWritter() {
 void WavWritter::writeHeader(int64_t length) {
   if (!file)
     return;
-
-  // Save current position
   long currentPos = ftell(file);
-
-  // Create and fill the header
   WavHeader header;
   memcpy(header.chunkId, "RIFF", 4);
   memcpy(header.format, "WAVE", 4);
@@ -176,22 +145,15 @@ void WavWritter::writeHeader(int64_t length) {
   header.audioFormat = 1;
   header.numChannels = 1;
   header.sampleRate = 44100;
-  header.byteRate =
-      88200; // sampleRate * numChannels * bitsPerSample/8 = 44100 * 1 * 2
-  header.blockAlign = 2; // numChannels * bitsPerSample/8 = 1 * 2
+  header.byteRate = 88200;
+  header.blockAlign = 2;
   header.bitsPerSample = 16;
   memcpy(header.subchunk2Id, "data", 4);
-
-  // Calculate sizes correctly
   uint32_t dataSize = static_cast<uint32_t>(length * sizeof(Sample));
   header.subchunk2Size = dataSize;
-  header.chunkSize = dataSize + 36; // dataSize + 44 - 8 = dataSize + 36
-
-  // Write header at the beginning
+  header.chunkSize = dataSize + 36;
   fseek(file, 0, SEEK_SET);
   fwrite(&header, sizeof(WavHeader), 1, file);
-
-  // Restore position if we're not at the end of writing
   if (currentPos != -1) {
     fseek(file, currentPos, SEEK_SET);
   }
@@ -209,7 +171,5 @@ void WavWritter::endWriting() {
   if (!file) {
     return;
   }
-
-  // Write final header with correct length
   writeHeader(samplesWritten);
 }
