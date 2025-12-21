@@ -12,5 +12,4 @@ public:
 private:
   int64_t offsetSamples;
   WavReader *mixInput;
-  int64_t currentSample = 0;
 };

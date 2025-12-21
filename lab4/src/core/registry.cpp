@@ -21,6 +21,13 @@ void ConverterRegistry::registerConverters() {
         return new MixConverter(arguments.getInputReader(0),
                                 arguments.getIntArgument(1));
       }};
+  registeredConverters[GAIN_CONFIG_NAME] = {
+      GAIN_SIGNATURE, GAIN_HELP_MSG, factory = [](ArgumentsParser arguments) {
+        ConfigParser::checkSignature(arguments, GAIN_SIGNATURE);
+        return new GainConverter(arguments.getIntArgument(0),
+                                 arguments.getIntArgument(1),
+                                 arguments.getDoubleArgument(2));
+      }};
 }
 
 Converter *ConverterRegistry::createConverter(ConfigLine configLine) {
@@ -30,4 +37,16 @@ Converter *ConverterRegistry::createConverter(ConfigLine configLine) {
   }
   return registeredConverters[configLine.converterName].factory(
       configLine.arguments);
+}
+
+std::string ConverterRegistry::getConvertersInfo() {
+  std::string result;
+  for (auto &pair : this->registeredConverters) {
+    std::string converterName = pair.first;
+    result += converterName;
+    result += ": \n";
+    result += this->registeredConverters[converterName].description;
+    result += "\n";
+  }
+  return result;
 }

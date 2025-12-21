@@ -15,6 +15,7 @@ public:
   ConverterRegistry();
   ~ConverterRegistry();
   Converter *createConverter(ConfigLine configLine);
+  std::string getConvertersInfo();
 
 private:
   std::map<std::string, ConverterInfo> registeredConverters;

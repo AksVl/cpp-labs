@@ -7,7 +7,6 @@ std::vector<ConfigLine *>
 ConfigParser::parseToConfigLines(std::string filename) {
   std::vector<ConfigLine *> result;
   std::ifstream file(filename);
-
   if (!file.is_open()) {
     throw IoException(UNABLE_TO_OPEN_CONFIG_FILE_MSG);
   }
@@ -15,16 +14,14 @@ ConfigParser::parseToConfigLines(std::string filename) {
   int lineNum = 0;
   while (std::getline(file, line)) {
     lineNum++;
-    // Remove comments (starting with #)
     size_t commentPos = line.find('#');
     if (commentPos != std::string::npos) {
       line = line.substr(0, commentPos);
     }
 
-    // Trim whitespace
     size_t start = line.find_first_not_of(" \t\r\n");
     if (start == std::string::npos) {
-      continue; // Empty line
+      continue;
     }
 
     size_t end = line.find_last_not_of(" \t\r\n");
@@ -38,8 +35,8 @@ ConfigParser::parseToConfigLines(std::string filename) {
   return result;
 }
 
-std::vector<Converter *> ConfigParser::parse(std::string filename) {
-  ConverterRegistry *registry = new ConverterRegistry();
+std::vector<Converter *> ConfigParser::parse(std::string filename,
+                                             ConverterRegistry *registry) {
   std::vector<ConfigLine *> config = parseToConfigLines(filename);
   std::vector<Converter *> result;
   for (ConfigLine *line : config) {

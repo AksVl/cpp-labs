@@ -18,6 +18,7 @@ SoundProcessor::SoundProcessor(int argc, char *argv[]) {
   if (argc < 2) {
     throw CmdlineException(NO_ARGUMENTS_MSG);
   }
+  this->registry = new ConverterRegistry();
   parseArguments(argc, argv);
 }
 
@@ -46,7 +47,8 @@ void SoundProcessor::parseArguments(int argc, char *argv[]) {
 
 void SoundProcessor::showHelp() {
   std::cout << HELP_MESSAGE;
-  // make fucking converter descriptions
+  std::cout << "\nAvailable converters:\n";
+  std::cout << registry->getConvertersInfo();
 }
 
 void SoundProcessor::run() {
@@ -64,7 +66,7 @@ void SoundProcessor::run() {
       throw CmdlineException(UNEXPECTED_AUDIOFILE_FORMAT_MSG + input);
     }
   }
-  Pipeline pipeline(configFile, outputFile, inputFiles);
+  Pipeline pipeline(configFile, outputFile, inputFiles, registry);
   pipeline.process();
   std::cout << SAVED_TO_MSG << outputFile << "\n";
 }

@@ -5,7 +5,6 @@
 #include <iostream>
 
 MixConverter::MixConverter(WavReader *reader, int offsetSeconds) {
-  // redo to do get reader and working with reader
   this->offsetSamples = secondsToSamples(offsetSeconds);
   this->mixInput = reader;
   currentSample = 0;

@@ -8,4 +8,7 @@ public:
   virtual ~Converter() = default;
   static int64_t secondsToSamples(double seconds);
   static Sample clamp16(double sample);
+
+protected:
+  int64_t currentSample = 0;
 };

@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+class ConverterRegistry;
+
 class ArgumentsParser {
 public:
   ArgumentsParser(std::string line, std::vector<std::string> inputFiles) {
@@ -59,7 +61,8 @@ public:
     this->inputFiles = inputFiles;
   }
   ~ConfigParser(){};
-  std::vector<Converter *> parse(std::string filename);
+  std::vector<Converter *> parse(std::string filename,
+                                 ConverterRegistry *registry);
   static void checkSignature(ArgumentsParser arguments,
                              std::string expectedSignature);
 

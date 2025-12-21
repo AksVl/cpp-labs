@@ -1,6 +1,7 @@
 #pragma once
 
 #include "exceptions.h"
+#include "registry.h"
 #include <string>
 #include <vector>
 
@@ -19,5 +20,6 @@ private:
   std::string configFile;
   std::string outputFile;
   std::vector<std::string> inputFiles;
+  ConverterRegistry *registry;
   bool helpRequested = false;
 };

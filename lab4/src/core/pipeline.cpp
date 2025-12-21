@@ -7,11 +7,12 @@
 #include <memory>
 
 Pipeline::Pipeline(std::string configFile, std::string outputFile,
-                   std::vector<std::string> inputFiles) {
+                   std::vector<std::string> inputFiles,
+                   ConverterRegistry *registry) {
   input = new WavReader(inputFiles[0]);
   output = new WavWritter(outputFile);
   ConfigParser *configParser = new ConfigParser(inputFiles);
-  converters = configParser->parse(configFile);
+  converters = configParser->parse(configFile, registry);
   delete configParser;
 }
 
