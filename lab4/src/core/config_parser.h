@@ -7,7 +7,7 @@
 
 class ArgumentsParser {
 public:
-  ArgumentsParser(std::string line) {
+  ArgumentsParser(std::string line, std::vector<std::string> inputFiles) {
     size_t start = 0;
     while (start < line.length()) {
       size_t end = line.find(' ', start);
@@ -22,28 +22,31 @@ public:
 
       start = end + 1;
     }
+    this->inputFiles = inputFiles;
   }
 
   ~ArgumentsParser(){};
   double getDoubleArgument(int argumentNumber);
   int getIntArgument(int argumentNumber);
   std::string getStringArgument(int argumentNumber);
-  int getInputNumber(int argumentNumber);
+  WavReader *getInputReader(int argumentNumber);
   size_t size() const { return args.size(); }
 
 private:
   std::vector<std::string> args;
+  std::vector<std::string> inputFiles;
 };
 
 typedef struct ConfigLine {
   std::string converterName;
   ArgumentsParser arguments;
 
-  ConfigLine(std::string line) : arguments("") {
+  ConfigLine(std::string line, std::vector<std::string> inputFiles)
+      : arguments("", inputFiles) {
     size_t spacePos = line.find(' ');
     if (spacePos != std::string::npos) {
       converterName = line.substr(0, spacePos);
-      arguments = ArgumentsParser(line.substr(spacePos + 1));
+      arguments = ArgumentsParser(line.substr(spacePos + 1), inputFiles);
     } else {
       converterName = line;
     }
@@ -52,12 +55,15 @@ typedef struct ConfigLine {
 
 class ConfigParser {
 public:
-  ConfigParser() {}
+  ConfigParser(std::vector<std::string> inputFiles) {
+    this->inputFiles = inputFiles;
+  }
   ~ConfigParser(){};
   std::vector<Converter *> parse(std::string filename);
   static void checkSignature(ArgumentsParser arguments,
                              std::string expectedSignature);
 
 private:
+  std::vector<std::string> inputFiles;
   std::vector<ConfigLine *> parseToConfigLines(std::string filename);
 };

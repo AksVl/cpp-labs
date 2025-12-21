@@ -31,7 +31,7 @@ ConfigParser::parseToConfigLines(std::string filename) {
     line = line.substr(start, end - start + 1);
 
     if (!line.empty()) {
-      result.push_back(new ConfigLine(line));
+      result.push_back(new ConfigLine(line, inputFiles));
     }
   }
 
@@ -71,7 +71,7 @@ void ConfigParser::checkSignature(ArgumentsParser arguments,
       break;
     case 'I':
       try {
-        arguments.getInputNumber(i);
+        arguments.getInputReader(i);
       } catch (...) {
         throw ConfigException(ARGUMENTS_SIGNATURE_MISMATCH_MSG);
       }
@@ -110,14 +110,18 @@ std::string ArgumentsParser::getStringArgument(int argumentNumber) {
   return args[argumentNumber];
 }
 
-int ArgumentsParser::getInputNumber(int argumentNumber) {
+WavReader *ArgumentsParser::getInputReader(int argumentNumber) {
   std::string stringArgument = this->getStringArgument(argumentNumber);
+  int inputNumber;
   try {
     if (stringArgument.c_str()[0] == '$') {
-      return std::stoi(stringArgument.substr(1));
+      inputNumber = std::stoi(stringArgument.substr(1));
+      return new WavReader(inputFiles[inputNumber-1]);
+    } else {
+      throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
     }
   } catch (...) {
     throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
   }
-  return -1;
+  return nullptr;
 }

@@ -18,7 +18,7 @@ void ConverterRegistry::registerConverters() {
   registeredConverters[MIX_CONFIG_NAME] = {
       MIX_SIGNATURE, MIX_HELP_MSG, factory = [](ArgumentsParser arguments) {
         ConfigParser::checkSignature(arguments, MIX_SIGNATURE);
-        return new MixConverter(arguments.getInputNumber(0),
+        return new MixConverter(arguments.getInputReader(0),
                                 arguments.getIntArgument(1));
       }};
 }

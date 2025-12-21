@@ -8,31 +8,27 @@
 
 Pipeline::Pipeline(std::string configFile, std::string outputFile,
                    std::vector<std::string> inputFiles) {
+  input = new WavReader(inputFiles[0]);
   output = new WavWritter(outputFile);
-  for (auto inputFile : inputFiles) {
-    inputs.emplace_back(new WavReader(inputFile));
-  }
-  ConfigParser *configParser = new ConfigParser();
+  ConfigParser *configParser = new ConfigParser(inputFiles);
   converters = configParser->parse(configFile);
   delete configParser;
 }
 
 Pipeline::~Pipeline() {
-  for (auto input : inputs) {
-    delete input;
-  }
   for (auto converter : converters) {
     delete converter;
   }
+  delete input;
   delete output;
 }
 
 void Pipeline::process() {
-  while (!inputs[0]->eof()) {
-    inputs[0]->readChunk();
-    Sample *buffer = inputs[0]->getBuffer();
+  while (!input->eof()) {
+    input->readChunk();
+    Sample *buffer = input->getBuffer();
     for (auto converter : converters) {
-      converter->process(buffer, inputs, BUFFER_SIZE);
+      converter->process(buffer, BUFFER_SIZE);
     }
     output->writeSamples(buffer, BUFFER_SIZE);
   }

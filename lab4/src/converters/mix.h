@@ -5,13 +5,12 @@
 
 class MixConverter : public Converter {
 public:
-  MixConverter(int inputForMixIndex, int offsetSeconds);
-  void process(Sample *mainInputBuffer, const std::vector<WavReader> inputs,
-               size_t samplesCount);
+  MixConverter(WavReader *reader, int offsetSeconds);
+  void process(Sample *mainInputBuffer, size_t samplesCount);
   ~MixConverter() override = default;
 
 private:
   int64_t offsetSamples;
-  int inputForMixIndex;
+  WavReader *mixInput;
   int64_t currentSample = 0;
 };

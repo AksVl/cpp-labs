@@ -16,7 +16,6 @@
   "arguments don't match expected signature"
 #define ARGUMENT_INDEX_OUT_OF_RANGE_MSG "argument index out of range"
 #define UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG "unexpected input argument format"
-#define UNABLE_TO_USE_MAIN_INPUT_AS_SECONDARY_MSG "unable to use main input as secondary"
 
 // io exceptions
 #define UNABLE_TO_OPEN_MSG "cannot open "

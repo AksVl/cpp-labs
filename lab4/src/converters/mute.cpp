@@ -8,9 +8,7 @@ MuteConverter::MuteConverter(int startSecond, int endSecond) {
   currentSample = 0;
 }
 
-void MuteConverter::process(Sample *mainBuffer,
-                            const std::vector<WavReader *> inputs,
-                            size_t samplesCount) {
+void MuteConverter::process(Sample *mainBuffer, size_t samplesCount) {
   for (size_t i = 0; i < samplesCount; i++) {
     if (currentSample >= startSample && currentSample < endSample) {
       mainBuffer[i] = 0;

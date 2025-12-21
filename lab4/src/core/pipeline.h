@@ -14,7 +14,7 @@ public:
   void process();
 
 private:
-  std::vector<WavReader *> inputs;
   std::vector<Converter *> converters;
+  WavReader *input;
   WavWritter *output;
 };

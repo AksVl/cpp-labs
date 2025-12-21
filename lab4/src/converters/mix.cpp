@@ -4,30 +4,25 @@
 #include <cstring>
 #include <iostream>
 
-MixConverter::MixConverter(int inputForMixIndex, int offsetSeconds) {
+MixConverter::MixConverter(WavReader *reader, int offsetSeconds) {
+  // redo to do get reader and working with reader
   this->offsetSamples = secondsToSamples(offsetSeconds);
-  this->inputForMixIndex = inputForMixIndex;
+  this->mixInput = reader;
   currentSample = 0;
 }
 
-void MixConverter::process(Sample *mainBuffer,
-                           const std::vector<WavReader *> inputs,
-                           size_t samplesCount) {
+void MixConverter::process(Sample *mainBuffer, size_t samplesCount) {
   bool allowMix = false;
-  if (inputs.size() < inputForMixIndex) {
+  if (!mixInput) {
     throw ConfigException(MISSING_CONFIG_STATED_INPUT_MSG);
   }
-  if(inputForMixIndex == 1){
-      throw ConfigException(UNABLE_TO_USE_MAIN_INPUT_AS_SECONDARY_MSG);
-  }
-  if (currentSample >= offsetSamples && !inputs[inputForMixIndex - 1]->eof()) {
-    if (inputs[inputForMixIndex - 1]->getPosition() <=
-        currentSample - offsetSamples) {
-      inputs[inputForMixIndex - 1]->readChunk();
+  if (currentSample >= offsetSamples && !mixInput->eof()) {
+    if (mixInput->getPosition() <= currentSample - offsetSamples) {
+      mixInput->readChunk();
     }
     allowMix = true;
   }
-  Sample *mixInputBuffer = inputs[inputForMixIndex - 1]->getBuffer();
+  Sample *mixInputBuffer = mixInput->getBuffer();
   for (size_t i = 0; i < samplesCount; ++i) {
     if (allowMix) {
       double unclamped = std::round(
