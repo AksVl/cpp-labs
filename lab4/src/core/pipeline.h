@@ -17,5 +17,5 @@ public:
 private:
   std::vector<Converter *> converters;
   WavReader *input;
-  WavWritter *output;
+  WavWriter *output;
 };

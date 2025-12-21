@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <fstream>
 #include <string>
 
 #define BUFFER_SIZE 4096
@@ -8,19 +9,19 @@ using Sample = int16_t;
 
 #pragma pack(push, 1)
 struct WavHeader {
-    char chunkId[4] = {'R', 'I', 'F', 'F'};
-    uint32_t chunkSize;
-    char format[4] = {'W', 'A', 'V', 'E'};
-    char subchunk1Id[4] = {'f', 'm', 't', ' '};
-    uint32_t subchunk1Size = 16;
-    uint16_t audioFormat = 1;
-    uint16_t numChannels = 1;
-    uint32_t sampleRate = 44100;
-    uint32_t byteRate = 88200;
-    uint16_t blockAlign = 2;
-    uint16_t bitsPerSample = 16;
-    char subchunk2Id[4] = {'d', 'a', 't', 'a'};
-    uint32_t subchunk2Size;
+  char chunkId[4] = {'R', 'I', 'F', 'F'};
+  uint32_t chunkSize;
+  char format[4] = {'W', 'A', 'V', 'E'};
+  char subchunk1Id[4] = {'f', 'm', 't', ' '};
+  uint32_t subchunk1Size = 16;
+  uint16_t audioFormat = 1;
+  uint16_t numChannels = 1;
+  uint32_t sampleRate = 44100;
+  uint32_t byteRate = 88200;
+  uint16_t blockAlign = 2;
+  uint16_t bitsPerSample = 16;
+  char subchunk2Id[4] = {'d', 'a', 't', 'a'};
+  uint32_t subchunk2Size;
 };
 #pragma pack(pop)
 
@@ -37,7 +38,7 @@ public:
   void moveToSample(int64_t sample);
 
 private:
-  FILE *file = nullptr;
+  std::ifstream file;
   WavHeader header;
   Sample *buffer;
   size_t bufferSize = 0;
@@ -49,16 +50,16 @@ private:
   void readHeader();
 };
 
-class WavWritter {
+class WavWriter {
 public:
-  WavWritter(const std::string &filename);
-  ~WavWritter();
+  WavWriter(const std::string &filename);
+  ~WavWriter();
 
   void writeHeader(int64_t length);
   void writeSamples(Sample *buffer, size_t bufferLength);
   void endWriting();
-  
+
 private:
-  FILE *file = nullptr;
+  std::ofstream file;
   int64_t samplesWritten = 0;
 };
