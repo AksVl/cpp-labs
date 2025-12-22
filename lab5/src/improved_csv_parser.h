@@ -82,10 +82,9 @@ private:
 
   void assignField(bool &field, const Field &fieldObj) {
     std::string val = fieldObj.value;
-    if (val == "1" || val == "true" || val == "TRUE" || val == "True") {
+    if (val == "1" || val == "true") {
       field = true;
-    } else if (val == "0" || val == "false" || val == "FALSE" ||
-               val == "False") {
+    } else if (val == "0" || val == "false") {
       field = false;
     } else {
       throw CsvParserException(
@@ -129,7 +128,6 @@ private:
         }
         throw CsvParserException(STREAM_ERROR_MSG);
       }
-
       if (inQuotes) {
         if (c == quote) {
           if (stream.peek() == quote) {
@@ -169,24 +167,20 @@ private:
         }
       }
     }
-
     if (inQuotes) {
       throw CsvParserException(std::string(LINE_MSG) +
                                std::to_string(currentLineIndex + 1) + ": " +
                                UNCLOSED_QUOTE_MSG);
     }
-
     if (!lineHasContent) {
       return std::nullopt;
     }
-
     if (fields.size() != sizeof...(Ts)) {
       throw CsvParserException(
           std::string(LINE_MSG) + std::to_string(currentLineIndex + 1) + ": " +
           (fields.size() < sizeof...(Ts) ? std::string(TOO_FEW_VALUES_MSG)
                                          : std::string(TOO_MANY_VALUES_MSG)));
     }
-
     return fields;
   }
 
