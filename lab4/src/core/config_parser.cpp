@@ -2,10 +2,11 @@
 #include "exceptions.h"
 #include "registry.h"
 #include <iostream>
+#include <memory>
 
-std::vector<ConfigLine *>
+std::vector<std::unique_ptr<ConfigLine>>
 ConfigParser::parseToConfigLines(std::string filename) {
-  std::vector<ConfigLine *> result;
+  std::vector<std::unique_ptr<ConfigLine>> result;
   std::ifstream file(filename);
   if (!file.is_open()) {
     throw IoException(UNABLE_TO_OPEN_CONFIG_FILE_MSG);
@@ -28,22 +29,23 @@ ConfigParser::parseToConfigLines(std::string filename) {
     line = line.substr(start, end - start + 1);
 
     if (!line.empty()) {
-      result.push_back(new ConfigLine(line, inputFiles));
+      result.push_back(
+          std::unique_ptr<ConfigLine>(new ConfigLine(line, inputFiles)));
     }
   }
 
   return result;
 }
 
-std::vector<Converter *> ConfigParser::parse(std::string filename,
-                                             ConverterRegistry *registry) {
-  std::vector<ConfigLine *> config = parseToConfigLines(filename);
-  std::vector<Converter *> result;
-  for (ConfigLine *line : config) {
+std::vector<std::unique_ptr<Converter>>
+ConfigParser::parse(std::string filename,
+                    std::unique_ptr<ConverterRegistry> registry) {
+  std::vector<std::unique_ptr<ConfigLine>> config =
+      parseToConfigLines(filename);
+  std::vector<std::unique_ptr<Converter>> result;
+  for (auto &line : config) {
     result.emplace_back(registry->createConverter(*line));
-    delete line;
   }
-  delete registry;
   return result;
 }
 
@@ -87,5 +89,5 @@ std::string ArgumentsParser::getInputFilename(int argumentNumber) {
   } else {
     throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
   }
-  return nullptr;
+  return "";
 }

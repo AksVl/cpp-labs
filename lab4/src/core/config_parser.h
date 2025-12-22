@@ -1,6 +1,7 @@
 #pragma once
 #include "converter.h"
 #include <fstream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -58,12 +59,13 @@ public:
     this->inputFiles = inputFiles;
   }
   ~ConfigParser(){};
-  std::vector<Converter *> parse(std::string filename,
-                                 ConverterRegistry *registry);
+  std::vector<std::unique_ptr<Converter>>
+  parse(std::string filename, std::unique_ptr<ConverterRegistry> registry);
   static void checkSignature(ArgumentsParser arguments,
                              std::string expectedSignature);
 
 private:
   std::vector<std::string> inputFiles;
-  std::vector<ConfigLine *> parseToConfigLines(std::string filename);
+  std::vector<std::unique_ptr<ConfigLine>>
+  parseToConfigLines(std::string filename);
 };

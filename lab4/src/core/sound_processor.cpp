@@ -4,6 +4,7 @@
 #include "registry.h"
 #include <algorithm>
 #include <iostream>
+#include <memory>
 
 #define HELP_MESSAGE                                                           \
   "Usage:\n  sound_processor -c <config.txt> <output.wav> <input1.wav> "       \
@@ -13,12 +14,13 @@
   "--help     Show this help message\n"
 
 #define SAVED_TO_MSG "Saved to: "
+#define AVAILABLE_CONVERTERS_MSG "\nAvailable converters:\n"
 
 SoundProcessor::SoundProcessor(int argc, char *argv[]) {
   if (argc < 2) {
     throw CmdlineException(NO_ARGUMENTS_MSG);
   }
-  this->registry = new ConverterRegistry();
+  this->registry = std::unique_ptr<ConverterRegistry>(new ConverterRegistry());
   parseArguments(argc, argv);
 }
 
@@ -47,7 +49,7 @@ void SoundProcessor::parseArguments(int argc, char *argv[]) {
 
 void SoundProcessor::showHelp() {
   std::cout << HELP_MESSAGE;
-  std::cout << "\nAvailable converters:\n";
+  std::cout << AVAILABLE_CONVERTERS_MSG;
   std::cout << registry->getConvertersInfo();
 }
 
@@ -66,7 +68,7 @@ void SoundProcessor::run() {
       throw CmdlineException(UNEXPECTED_AUDIOFILE_FORMAT_MSG + input);
     }
   }
-  Pipeline pipeline(configFile, outputFile, inputFiles, registry);
+  Pipeline pipeline(configFile, outputFile, inputFiles, std::move(registry));
   pipeline.process();
   std::cout << SAVED_TO_MSG << outputFile << "\n";
 }

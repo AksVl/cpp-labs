@@ -2,6 +2,7 @@
 
 #include "exceptions.h"
 #include "registry.h"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,6 @@ private:
   std::string configFile;
   std::string outputFile;
   std::vector<std::string> inputFiles;
-  ConverterRegistry *registry;
+  std::unique_ptr<ConverterRegistry> registry;
   bool helpRequested = false;
 };
