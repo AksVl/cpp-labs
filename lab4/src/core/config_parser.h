@@ -28,7 +28,7 @@ public:
   double getDoubleArgument(int argumentNumber);
   int getIntArgument(int argumentNumber);
   std::string getStringArgument(int argumentNumber);
-  WavReader *getInputReader(int argumentNumber);
+  std::string getInputFilename(int argumentNumber);
   size_t size() const { return args.size(); }
 
 private:

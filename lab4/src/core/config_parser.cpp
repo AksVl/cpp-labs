@@ -47,27 +47,6 @@ std::vector<Converter *> ConfigParser::parse(std::string filename,
   return result;
 }
 
-void ConfigParser::checkSignature(ArgumentsParser arguments,
-                                  std::string expectedSignature) {
-  for (int i = 0; i < expectedSignature.length(); i++) {
-    char argType = expectedSignature[i];
-    switch (argType) {
-    case 'd':
-      arguments.getDoubleArgument(i);
-      break;
-    case 'i':
-      arguments.getIntArgument(i);
-      break;
-    case 'I':
-      arguments.getInputReader(i);
-      break;
-    case 's':
-      arguments.getStringArgument(i);
-      break;
-    }
-  }
-}
-
 double ArgumentsParser::getDoubleArgument(int argumentNumber) {
   if (argumentNumber < 0 ||
       static_cast<size_t>(argumentNumber) >= args.size()) {
@@ -92,7 +71,7 @@ std::string ArgumentsParser::getStringArgument(int argumentNumber) {
   return args[argumentNumber];
 }
 
-WavReader *ArgumentsParser::getInputReader(int argumentNumber) {
+std::string ArgumentsParser::getInputFilename(int argumentNumber) {
   std::string stringArgument = this->getStringArgument(argumentNumber);
   int inputNumber;
   if (stringArgument.c_str()[0] == '$') {
@@ -102,9 +81,9 @@ WavReader *ArgumentsParser::getInputReader(int argumentNumber) {
       throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
     }
     if (inputNumber < 1 || inputNumber > inputFiles.size()) {
-      throw ConfigException(MISSING_CONFIG_STATED_INPUT_MSG);
+      throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
     }
-    return new WavReader(inputFiles[inputNumber - 1]);
+    return inputFiles[inputNumber - 1];
   } else {
     throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
   }

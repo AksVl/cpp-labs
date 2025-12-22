@@ -4,9 +4,9 @@
 #include <cstring>
 #include <iostream>
 
-MixConverter::MixConverter(WavReader *reader, int offsetSeconds) {
+MixConverter::MixConverter(std::string filename, int offsetSeconds) {
   this->offsetSamples = secondsToSamples(offsetSeconds);
-  this->mixInput = reader;
+  this->mixInput = new WavReader(filename);
   currentSample = 0;
 }
 

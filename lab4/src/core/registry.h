@@ -5,7 +5,6 @@
 #include <map>
 
 typedef struct ConverterInfo {
-  std::string signature;
   std::string description;
   std::function<Converter *(ArgumentsParser arguments)> factory;
 } ConverterInfo;

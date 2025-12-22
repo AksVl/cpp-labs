@@ -5,7 +5,7 @@
 
 class MixConverter : public Converter {
 public:
-  MixConverter(WavReader *reader, int offsetSeconds);
+  MixConverter(std::string filename, int offsetSeconds);
   void process(Sample *mainInputBuffer, size_t samplesCount);
   ~MixConverter() override = default;
 
