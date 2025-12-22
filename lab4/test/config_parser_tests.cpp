@@ -197,10 +197,10 @@ TEST_F(ConfigParserTest, ParseValidConfigFile) {
                                           test_dir + "/input2.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_NO_THROW({
-    auto converters = parser.parse(filename, std::move(registry));
+    auto converters = parser.parse(filename, registry);
     EXPECT_EQ(converters.size(), 2);
   });
 }
@@ -217,10 +217,10 @@ TEST_F(ConfigParserTest, ParseConfigFileWithComments) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_NO_THROW({
-    auto converters = parser.parse(filename, std::move(registry));
+    auto converters = parser.parse(filename, registry);
     EXPECT_EQ(converters.size(), 2);
   });
 }
@@ -233,10 +233,10 @@ TEST_F(ConfigParserTest, ParseEmptyConfigFile) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_NO_THROW({
-    auto converters = parser.parse(filename, std::move(registry));
+    auto converters = parser.parse(filename, registry);
     EXPECT_EQ(converters.size(), 0);
   });
 }
@@ -252,10 +252,10 @@ TEST_F(ConfigParserTest, ParseConfigFileWithOnlyComments) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_NO_THROW({
-    auto converters = parser.parse(filename, std::move(registry));
+    auto converters = parser.parse(filename, registry);
     EXPECT_EQ(converters.size(), 0);
   });
 }
@@ -265,11 +265,10 @@ TEST_F(ConfigParserTest, ParseNonExistentFileThrows) {
 
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_THROW(
-      { parser.parse("non_existent_config.txt", std::move(registry)); },
-      IoException);
+      { parser.parse("non_existent_config.txt", registry); }, IoException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithUnknownConverterThrows) {
@@ -280,10 +279,9 @@ TEST_F(ConfigParserTest, ParseConfigFileWithUnknownConverterThrows) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
-  EXPECT_THROW(
-      { parser.parse(filename, std::move(registry)); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithInvalidArgumentsThrows) {
@@ -294,10 +292,9 @@ TEST_F(ConfigParserTest, ParseConfigFileWithInvalidArgumentsThrows) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
-  EXPECT_THROW(
-      { parser.parse(filename, std::move(registry)); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithMissingInputFileThrows) {
@@ -308,10 +305,9 @@ TEST_F(ConfigParserTest, ParseConfigFileWithMissingInputFileThrows) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
-  EXPECT_THROW(
-      { parser.parse(filename, std::move(registry)); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithInvalidInputFormatThrows) {
@@ -322,10 +318,9 @@ TEST_F(ConfigParserTest, ParseConfigFileWithInvalidInputFormatThrows) {
   std::vector<std::string> input_files = {test_dir + "/input1.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
-  EXPECT_THROW(
-      { parser.parse(filename, std::move(registry)); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigWithMixConverter) {
@@ -338,10 +333,10 @@ TEST_F(ConfigParserTest, ParseConfigWithMixConverter) {
                                           test_dir + "/input2.wav"};
 
   ConfigParser parser(input_files);
-  auto registry = std::make_unique<ConverterRegistry>();
+  auto registry = new ConverterRegistry();
 
   EXPECT_NO_THROW({
-    auto converters = parser.parse(filename, std::move(registry));
+    auto converters = parser.parse(filename, registry);
     EXPECT_EQ(converters.size(), 1);
   });
 }

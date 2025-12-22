@@ -59,8 +59,8 @@ public:
     this->inputFiles = inputFiles;
   }
   ~ConfigParser(){};
-  std::vector<std::unique_ptr<Converter>>
-  parse(std::string filename, std::unique_ptr<ConverterRegistry> registry);
+  std::vector<std::unique_ptr<Converter>> parse(std::string filename,
+                                                ConverterRegistry *registry);
   static void checkSignature(ArgumentsParser arguments,
                              std::string expectedSignature);
 

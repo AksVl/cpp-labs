@@ -20,7 +20,7 @@ SoundProcessor::SoundProcessor(int argc, char *argv[]) {
   if (argc < 2) {
     throw CmdlineException(NO_ARGUMENTS_MSG);
   }
-  this->registry = std::unique_ptr<ConverterRegistry>(new ConverterRegistry());
+  this->registry = new ConverterRegistry();
   parseArguments(argc, argv);
 }
 
@@ -68,7 +68,7 @@ void SoundProcessor::run() {
       throw CmdlineException(UNEXPECTED_AUDIOFILE_FORMAT_MSG + input);
     }
   }
-  Pipeline pipeline(configFile, outputFile, inputFiles, std::move(registry));
+  Pipeline pipeline(configFile, outputFile, inputFiles, registry);
   pipeline.process();
   std::cout << SAVED_TO_MSG << outputFile << "\n";
 }

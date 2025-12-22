@@ -9,7 +9,7 @@
 class SoundProcessor {
 public:
   SoundProcessor(int argc, char *argv[]);
-  ~SoundProcessor(){};
+  ~SoundProcessor() { delete registry; };
 
   void run();
 
@@ -21,6 +21,6 @@ private:
   std::string configFile;
   std::string outputFile;
   std::vector<std::string> inputFiles;
-  std::unique_ptr<ConverterRegistry> registry;
+  ConverterRegistry *registry;
   bool helpRequested = false;
 };

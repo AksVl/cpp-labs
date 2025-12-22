@@ -1,9 +1,9 @@
 #pragma once
 #include "registry.h"
 #include "wav_io.h"
+#include <memory>
 #include <string>
 #include <vector>
-#include <memory>
 
 class ArgumentsParser;
 class Converter;
@@ -11,7 +11,7 @@ class Converter;
 class Pipeline {
 public:
   Pipeline(std::string configFile, std::string outputFile,
-           std::vector<std::string> inputFiles, std::unique_ptr<ConverterRegistry> registry);
+           std::vector<std::string> inputFiles, ConverterRegistry *registry);
   ~Pipeline();
   void process();
 

@@ -38,8 +38,7 @@ ConfigParser::parseToConfigLines(std::string filename) {
 }
 
 std::vector<std::unique_ptr<Converter>>
-ConfigParser::parse(std::string filename,
-                    std::unique_ptr<ConverterRegistry> registry) {
+ConfigParser::parse(std::string filename, ConverterRegistry *registry) {
   std::vector<std::unique_ptr<ConfigLine>> config =
       parseToConfigLines(filename);
   std::vector<std::unique_ptr<Converter>> result;
