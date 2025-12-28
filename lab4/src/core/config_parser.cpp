@@ -77,12 +77,13 @@ std::string ArgumentsParser::getInputFilename(int argumentNumber) {
   int inputNumber;
   if (stringArgument.c_str()[0] == '$') {
     try {
-      inputNumber = std::stoi(stringArgument.substr(1));
+      inputNumber =
+          std::stoi(stringArgument.substr(1, stringArgument.length()));
     } catch (...) {
       throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
     }
     if (inputNumber < 1 || inputNumber > inputFiles.size()) {
-      throw ConfigException(UNEXPECTED_INPUT_ARGUMENT_FORMAT_MSG);
+      throw CmdlineException(MISSING_CONFIG_STATED_INPUT_MSG);
     }
     return inputFiles[inputNumber - 1];
   } else {

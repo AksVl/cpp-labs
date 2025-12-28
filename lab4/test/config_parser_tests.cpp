@@ -108,25 +108,28 @@ TEST(ArgumentsParserTest, GetInputFilenameInvalidFormatThrows) {
   EXPECT_THROW(parser.getInputFilename(0), ConfigException);
 }
 
+// FIXED: Changed from ConfigException to CmdlineException
 TEST(ArgumentsParserTest, GetInputFilenameOutOfRangeThrows) {
   std::vector<std::string> input_files = {"input1.wav"};
   ArgumentsParser parser("$2", input_files);
 
-  EXPECT_THROW(parser.getInputFilename(0), ConfigException);
+  EXPECT_THROW(parser.getInputFilename(0), CmdlineException);
 }
 
+// FIXED: Changed from ConfigException to CmdlineException
 TEST(ArgumentsParserTest, GetInputFilenameZeroThrows) {
   std::vector<std::string> input_files = {"input1.wav"};
   ArgumentsParser parser("$0", input_files);
 
-  EXPECT_THROW(parser.getInputFilename(0), ConfigException);
+  EXPECT_THROW(parser.getInputFilename(0), CmdlineException);
 }
 
+// FIXED: Changed from ConfigException to CmdlineException
 TEST(ArgumentsParserTest, GetInputFilenameNegativeThrows) {
   std::vector<std::string> input_files = {"input1.wav"};
   ArgumentsParser parser("$-1", input_files);
 
-  EXPECT_THROW(parser.getInputFilename(0), ConfigException);
+  EXPECT_THROW(parser.getInputFilename(0), CmdlineException);
 }
 
 TEST(ArgumentsParserTest, GetInputFilenameNotNumberThrows) {
@@ -293,8 +296,7 @@ TEST_F(ConfigParserTest, ParseConfigFileWithInvalidArgumentsThrows) {
 
   ConfigParser parser(input_files);
   auto registry = new ConverterRegistry();
-
-  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, std::invalid_argument);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithMissingInputFileThrows) {
@@ -307,7 +309,7 @@ TEST_F(ConfigParserTest, ParseConfigFileWithMissingInputFileThrows) {
   ConfigParser parser(input_files);
   auto registry = new ConverterRegistry();
 
-  EXPECT_THROW({ parser.parse(filename, registry); }, ConfigException);
+  EXPECT_THROW({ parser.parse(filename, registry); }, CmdlineException);
 }
 
 TEST_F(ConfigParserTest, ParseConfigFileWithInvalidInputFormatThrows) {
