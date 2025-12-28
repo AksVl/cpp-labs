@@ -16,7 +16,6 @@
 #define END_OF_FILE_MSG "End of file"
 #define INVALID_TYPE_MSG "Cannot convert '"
 #define TO_REQUIRED_TYPE_MSG "' to required type"
-#define TO_BOOL_MSG "' to bool"
 
 class CsvParserException : public std::runtime_error {
 public:

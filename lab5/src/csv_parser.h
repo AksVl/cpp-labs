@@ -86,8 +86,7 @@ private:
   int nextLineIndex = 0;
   size_t skip_rows = 0;
 
-  template<typename T>
-  void assignField(T& field, const std::string& str) {
+  template <typename T> void assignField(T &field, const std::string &str) {
     std::istringstream ss(str);
     ss >> field;
     if (ss.fail()) {
@@ -95,9 +94,7 @@ private:
     }
   }
 
-  void assignField(std::string& field, const std::string& str) {
-    field = str;
-  }
+  void assignField(std::string &field, const std::string &str) { field = str; }
 
   template <size_t... Index>
   void readTuple(std::tuple<Ts...> &tuple, std::istream &stringStream,

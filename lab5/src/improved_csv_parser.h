@@ -18,11 +18,9 @@ struct Field {
 
 template <typename... Ts> class ImprovedCsvParser {
 public:
-  explicit ImprovedCsvParser(std::istream &stream,
-                             const std::size_t skipRows = 0,
-                             const char rowDelimiter = '\n',
-                             const char columnDelimiter = ',',
-                             const char quote = '"')
+  ImprovedCsvParser(std::istream &stream, const std::size_t skipRows = 0,
+                    const char rowDelimiter = '\n',
+                    const char columnDelimiter = ',', const char quote = '"')
       : stream(stream), skipRows(skipRows), rowDelimiter(rowDelimiter),
         columnDelimiter(columnDelimiter), quote(quote){};
 
@@ -80,19 +78,15 @@ private:
     field = fieldObj.value;
   }
 
-  void assignField(bool &field, const Field &fieldObj) {
-    std::string val = fieldObj.value;
-    if (val == "1" || val == "true") {
-      field = true;
-    } else if (val == "0" || val == "false") {
-      field = false;
-    } else {
-      throw CsvParserException(
-          std::string(LINE_MSG) + std::to_string(currentLineIndex + 1) +
-          COLOUMN_MSG + std::to_string(fieldObj.column + 1) + ": " +
-          std::string(INVALID_TYPE_MSG) + fieldObj.value + TO_BOOL_MSG);
-    }
+  void pushField(std::vector<Field> &fields, const Field &field,
+                 std::size_t &columnIndex, bool &lastCharWasDelimiter,
+                 bool &lineHasContent) {
+    fields.emplace_back(field);
+    columnIndex++;
+    lastCharWasDelimiter = false;
+    lineHasContent = true;
   }
+
   std::optional<std::vector<Field>> readLine() {
     std::vector<Field> fields;
     std::string currentField;

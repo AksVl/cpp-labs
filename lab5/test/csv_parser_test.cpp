@@ -277,25 +277,6 @@ TEST(ImprovedCsvParserTest, MixedTests) {
   EXPECT_EQ(std::get<3>(row), "text");
 }
 
-TEST(ImprovedCsvParserTest, BoolTypes) {
-  std::stringstream ss("true,false\nTRUE,FALSE\n1,0");
-  ImprovedCsvParser<bool, bool> parser(ss);
-
-  std::tuple<bool, bool> row;
-
-  ASSERT_TRUE(parser.parseNextLine(row));
-  EXPECT_EQ(std::get<0>(row), true);
-  EXPECT_EQ(std::get<1>(row), false);
-
-  ASSERT_TRUE(parser.parseNextLine(row));
-  EXPECT_EQ(std::get<0>(row), true);
-  EXPECT_EQ(std::get<1>(row), false);
-
-  ASSERT_TRUE(parser.parseNextLine(row));
-  EXPECT_EQ(std::get<0>(row), true);
-  EXPECT_EQ(std::get<1>(row), false);
-}
-
 TEST(ImprovedCsvParserTest, MultipleLinesWithQuotes) {
   std::stringstream ss("\"line\none\",1\n\"line\ntwo\",2");
   ImprovedCsvParser<std::string, int> parser(ss, 0, '\n', ',');
