@@ -1,0 +1,18 @@
+#include "mute.h"
+#include <cstring>
+#include <iostream>
+
+MuteConverter::MuteConverter(int startSecond, int endSecond) {
+  startSample = secondsToSamples(startSecond);
+  endSample = secondsToSamples(endSecond);
+  currentSample = 0;
+}
+
+void MuteConverter::process(Sample *mainBuffer, size_t samplesCount) {
+  for (size_t i = 0; i < samplesCount; i++) {
+    if (currentSample >= startSample && currentSample < endSample) {
+      mainBuffer[i] = 0;
+    }
+    currentSample++;
+  }
+}
